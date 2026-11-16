@@ -685,6 +685,66 @@
             letter-spacing: 2px;
             font-family: 'Cinzel', serif;
         }
+        /* --- TỐI ƯU GIAO DIỆN CHO ĐIỆN THOẠI --- */
+@media (max-width: 768px) {
+    header {
+        padding: 10px 16px;
+    }
+    .brand h1 {
+        font-size: 14px;
+        letter-spacing: 1px;
+    }
+    .header-actions {
+        gap: 6px;
+    }
+    .header-actions button {
+        padding: 6px 10px;
+        font-size: 11px;
+    }
+    main {
+        padding: 16px 12px;
+    }
+    /* Bản đồ thu gọn thành 1 cột trên màn hình nhỏ */
+    .map-grid {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+    .map-card {
+        height: 150px;
+    }
+    /* Thu phóng Minimap và Toolbar vừa khít màn hình điện thoại */
+    .minimap-workspace {
+        width: 100%;
+    }
+    .minimap-toolbar {
+        width: 100% !important;
+        padding: 10px;
+        gap: 6px;
+    }
+    .minimap-toolbar button {
+        padding: 6px 10px;
+        font-size: 11px;
+    }
+    .minimap-stage {
+        width: 100% !important;
+        height: 100vw !important; /* Vuông theo chiều ngang màn hình điện thoại */
+        max-height: 400px;
+    }
+    /* Khung Lineup gallery */
+    .lineup-container {
+        width: 100%;
+        padding: 0;
+    }
+    .lineup-top-bar {
+        padding: 12px 16px;
+        flex-direction: column;
+        gap: 10px;
+        align-items: flex-start;
+    }
+    .lineup-title-input {
+        width: 100%;
+    }
+}
     </style>
 </head>
 <body>
