@@ -1517,6 +1517,16 @@
     initDB().then(() => {
         switchView('maps');
     });
+    document.addEventListener('keydown', (e) => {
+    // Đổi 'Enter' thành ' ' (dấu cách)
+    if (e.key === ' ' && document.activeElement.tagName !== 'INPUT') {
+        const addBtn = document.querySelector('.btn-add-lineup') || document.querySelector('button[onclick*="addLineup"]');
+        if (addBtn) {
+            e.preventDefault(); // Tránh việc trang web bị cuộn xuống dưới khi bấm phím cách
+            addBtn.click();
+        }
+    }
+});
 </script>
 </body>
 </html>
