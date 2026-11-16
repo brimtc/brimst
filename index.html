@@ -745,6 +745,12 @@
         width: 100%;
     }
 }
+        /* Hiệu ứng trực quan khi kéo ảnh lướt qua ô slot */
+.lineup-slot.drag-over {
+    border-color: var(--accent-gold) !important;
+    background-color: rgba(243, 208, 96, 0.1);
+    transform: scale(1.02);
+}
     </style>
 </head>
 <body>
@@ -1273,6 +1279,35 @@
                 const slotDiv = document.createElement('div');
                 const imgData = frame.slots[i];
                 slotDiv.className = 'lineup-slot' + (imgData ? ' has-image' : '');
+                slotDiv.addEventListener('dragenter', (e) => {
+            e.preventDefault();
+        });
+
+        slotDiv.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            slotDiv.style.borderColor = 'var(--accent-gold)';
+            slotDiv.style.backgroundColor = 'rgba(243, 208, 96, 0.05)';
+        });
+
+        slotDiv.addEventListener('dragleave', (e) => {
+            e.preventDefault();
+            slotDiv.style.borderColor = '';
+            slotDiv.style.backgroundColor = '';
+        });
+
+        slotDiv.addEventListener('drop', async (e) => {
+            e.preventDefault();
+            slotDiv.style.borderColor = '';
+            slotDiv.style.backgroundColor = '';
+            
+            const file = e.dataTransfer.files && e.dataTransfer.files[0];
+            if (file && file.type.startsWith('image/')) {
+                const dataUrl = await processImageFile(file, 1600, 0.88);
+                frame.slots[i] = dataUrl;
+                saveData();
+                renderLineupsView();
+            }
+        });
 
                 if (imgData) {
                     const img = document.createElement('img');
