@@ -1524,11 +1524,6 @@
         const listEl = document.getElementById('lineup-frames-list');
         listEl.innerHTML = '';
 
-        const isSmoke = spike.type === 'smoke';
-        document.getElementById('lineup-spike-title').textContent = `${selectedMap} — ${isSmoke ? 'Smoke lineup list' : 'Molly lineup list'}`;
-        const listEl = document.getElementById('lineup-frames-list');
-        listEl.innerHTML = '';
-
         const slotLabels = ['1. Standing spot', '2. Aiming point', '3. HUD marker'];
 
         spike.frames.forEach((frame, fIndex) => {
