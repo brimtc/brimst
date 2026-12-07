@@ -475,7 +475,7 @@
 
         .smoke-delete-popup {
             position: absolute;
-            bottom: 34px;
+            bottom: calc(100% + 6px);
             left: 50%;
             transform: translateX(-50%);
             background: #d93838;
@@ -1115,6 +1115,7 @@
         isAddingSpike = false;
         isAddingSmoke = false;
         selectedSmokeIndex = null;
+        selectedSpikeMarkerId = null;
 
         if (viewName === 'minimap') {
             minimapTab = 'LINEUP';
@@ -1144,6 +1145,7 @@
         isAddingSpike = false;
         isAddingSmoke = false;
         selectedSmokeIndex = null;
+        selectedSpikeMarkerId = null;
         updateMinimapToolbarUI();
         renderMinimapView();
     }
@@ -1292,6 +1294,9 @@
             return;
         }
         isAddingSpike = !isAddingSpike;
+        if (isAddingSpike) {
+            selectedSpikeMarkerId = null;
+        }
         updateMinimapToolbarUI();
         renderZonesAndSpikes();
     }
@@ -1314,10 +1319,15 @@
         const rect = e.currentTarget.getBoundingClientRect();
 
         if (minimapTab === 'LINEUP') {
-            if (!isAddingSpike) return;
-            const xPct = ((e.clientX - rect.left) / rect.width) * 100;
-            const yPct = ((e.clientY - rect.top) / rect.height) * 100;
-            createSpikeAt(xPct, yPct);
+            if (isAddingSpike) {
+                const xPct = ((e.clientX - rect.left) / rect.width) * 100;
+                const yPct = ((e.clientY - rect.top) / rect.height) * 100;
+                createSpikeAt(xPct, yPct);
+            } else if (selectedSpikeMarkerId !== null) {
+                selectedSpikeMarkerId = null;
+                updateMinimapToolbarUI();
+                renderZonesAndSpikes();
+            }
             return;
         }
 
@@ -1332,7 +1342,6 @@
             renderZonesAndSpikes();
         }
     });
-
     function addSmokeAt(xPct, yPct) {
         const mapObj = appData.maps[selectedMap];
         const smokeList = minimapTab === 'ATK' ? mapObj.atkSmokes : mapObj.defSmokes;
@@ -1378,7 +1387,9 @@
 
         svg.style.cursor = (isAddingSpike || isAddingSmoke) ? 'crosshair' : 'default';
 
-        mapObj.spikes.filter(sp => sp.type !== 'smoke').forEach((spike) => {
+        // --- TAB 1: LINEUP (Hiển thị các icon Spike) ---
+        if (minimapTab === 'LINEUP') {
+            mapObj.spikes.filter(sp => sp.type !== 'smoke').forEach((spike) => {
                 const isSelected = selectedSpikeMarkerId === spike.id;
                 const marker = document.createElement('div');
                 marker.className = 'spike-marker' + (isSelected ? ' selected-spike' : '');
@@ -1823,6 +1834,7 @@
         switchView('maps');
     });
     document.addEventListener('keydown', (e) => {
+        if (!document.getElementById('lightbox').classList.contains('hidden')) return;
         if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
 
         if (currentView === 'minimap' && minimapTab === 'LINEUP') {
@@ -1832,7 +1844,7 @@
         }
 
         // Phím Space để thêm khung lineup mới
-        if (e.key === ' ') {
+        if (e.key === ' ' && currentView === 'lineups') {
             const addBtn = document.querySelector('.btn-add-lineup') || document.querySelector('button[onclick*="addLineup"]');
             if (addBtn) {
                 e.preventDefault();
