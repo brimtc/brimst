@@ -435,21 +435,104 @@
         }
         /* Nút Smoke đang bật & Icon Smoke trên Minimap */
         #btn-add-smoke.active-smoke {
-            background: rgba(235, 110, 35, 0.55) !important;
+            background: rgba(235, 110, 35, 0.65) !important;
             border-color: #ff9d5c !important;
             color: #fff !important;
             box-shadow: 0 0 15px rgba(255, 130, 50, 0.7);
         }
 
-        .spike-marker.smoke-marker {
-            border-color: #ff8c42;
-            background-color: #1c120c;
-            box-shadow: 0 0 15px rgba(255, 140, 66, 0.9);
+        .smoke-marker {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            z-index: 10;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255, 140, 66, 0.85) 30%, rgba(217, 91, 22, 0.95) 100%);
+            border: 2px solid #fff5c0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 0 12px rgba(255, 140, 66, 0.9);
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
         }
 
-        .spike-marker.smoke-marker:hover {
-            background-color: #d95b16;
-            border-color: #fff;
+        .smoke-marker:hover,
+        .smoke-marker.selected-smoke {
+            transform: translate(-50%, -50%) scale(1.25);
+            border-color: #ff4d4d;
+            box-shadow: 0 0 18px rgba(255, 77, 77, 1);
+            z-index: 15;
+        }
+
+        .smoke-delete-popup {
+            position: absolute;
+            bottom: 34px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #d93838;
+            color: #fff;
+            border: 1px solid #fff5c0;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 1px;
+            white-space: nowrap;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.9);
+            z-index: 20;
+        }
+
+        .smoke-delete-popup:hover {
+            background: #ff2a2a;
+        }
+
+        /* 3 nút chuyển đổi LINEUP / ATK / DEF dưới đáy Minimap */
+        .minimap-bottom-tabs {
+            width: 75vw;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+        }
+
+        .minimap-tab-btn {
+            padding: 12px 16px;
+            font-family: 'Cinzel', serif;
+            font-size: 15px;
+            font-weight: 800;
+            letter-spacing: 2px;
+            text-align: center;
+            background: rgba(18, 24, 36, 0.75);
+            border: 2px solid var(--border-color);
+            color: var(--text-muted);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .minimap-tab-btn:hover {
+            border-color: var(--accent-gold);
+            color: var(--accent-gold-light);
+        }
+
+        .minimap-tab-btn.active-tab {
+            background: linear-gradient(135deg, rgba(243, 208, 96, 0.25), rgba(168, 132, 26, 0.35));
+            border-color: var(--accent-gold);
+            color: var(--accent-gold-light);
+            box-shadow: 0 0 18px rgba(243, 208, 96, 0.4);
+        }
+
+        @media (max-width: 768px) {
+            .minimap-bottom-tabs {
+                width: 100% !important;
+                gap: 6px;
+            }
+            .minimap-tab-btn {
+                padding: 10px 6px;
+                font-size: 12px;
+            }
         }
 
         /* VIEW 3: LINEUP GALLERY */
@@ -787,6 +870,7 @@
     <div class="header-actions">
         <button id="btn-edit-maps" onclick="toggleMapEditMode()">✎</button>
         <button onclick="triggerSpikeLogoUpload()">✿</button>
+        <button onclick="triggerSmokeLogoUpload()">☁</button>
     </div>
 </header>
 
@@ -804,11 +888,12 @@
     <section id="view-minimap" class="hidden">
         <div class="minimap-workspace">
             <div class="minimap-toolbar">
-                <button class="liquid-glass-btn" onclick="triggerMinimapUpload()">Change minimap</button>
+                <button id="btn-change-minimap" class="liquid-glass-btn" onclick="triggerMinimapUpload()">Change minimap</button>
                 <button id="btn-draw-zone" class="liquid-glass-btn" onclick="toggleZoneDrawMode()">Draw [D]</button>
                 <button id="btn-finish-zone" class="liquid-glass-btn primary-glass hidden" onclick="finishZonePolygon()">Finish [Enter]</button>
                 <button id="btn-clear-zones" class="liquid-glass-btn" onclick="clearMapZones()" style="color: #ff6b6b;">Delete zone [Delete]</button>
-                <button id="btn-add-smoke" class="liquid-glass-btn" onclick="toggleSmokeMode()">Smoke [S]</button>
+                <button id="btn-add-smoke" class="liquid-glass-btn hidden" onclick="toggleSmokeMode()">Smoke [S]</button>
+                <button id="btn-delete-smoke" class="liquid-glass-btn primary-glass hidden" onclick="deleteSelectedSmoke()">DELETE</button>
                 <button class="liquid-glass-btn" onclick="goBack()">Back [Esc]</button>
             </div>
 
@@ -822,6 +907,13 @@
                     <svg id="zone-svg-layer" viewBox="0 0 1000 1000" preserveAspectRatio="none"></svg>
                     <div id="spikes-layer"></div>
                 </div>
+            </div>
+
+            <!-- 3 nút chuyển đổi LINEUP / ATK / DEF -->
+            <div class="minimap-bottom-tabs">
+                <button id="tab-minimap-LINEUP" class="minimap-tab-btn active-tab" onclick="switchMinimapTab('LINEUP')">LINEUP</button>
+                <button id="tab-minimap-ATK" class="minimap-tab-btn" onclick="switchMinimapTab('ATK')">ATK</button>
+                <button id="tab-minimap-DEF" class="minimap-tab-btn" onclick="switchMinimapTab('DEF')">DEF</button>
             </div>
         </div>
     </section>
@@ -849,6 +941,7 @@
 <input type="file" id="input-minimap" accept="image/*" class="hidden">
 <input type="file" id="input-slot" accept="image/*" class="hidden">
 <input type="file" id="input-spike-logo" accept="image/*" class="hidden">
+<input type="file" id="input-smoke-logo" accept="image/*" class="hidden">
 
 <!-- Lightbox Slider Modal -->
 <div id="lightbox" class="modal-overlay hidden" onclick="closeLightbox(event)">
@@ -868,13 +961,15 @@
         'PEARL', 'SPLIT', 'SUMMIT', 'SUNSET'
     ].sort((a, b) => a.localeCompare(b));
 
-    let appData = { maps: {}, spikeLogo: '' };
+    let appData = { maps: {}, spikeLogo: '', smokeLogo: '' };
     let currentView = 'maps';
     let selectedMap = null;
     let selectedSpikeId = null;
 
+    let minimapTab = 'LINEUP'; // 'LINEUP' | 'ATK' | 'DEF'
     let isDrawingZone = false;
     let isAddingSmoke = false;
+    let selectedSmokeIndex = null;
     let currentPolygonPoints = [];
     let pendingSplashMap = null;
     let pendingSlotTarget = null;
@@ -899,19 +994,16 @@
     firebase.initializeApp(firebaseConfig);
     const dbRef = firebase.database().ref('brimstone_data/main');
 
-    // Hàm khởi tạo tải dữ liệu từ mây
     function initDB() {
         return loadData();
     }
 
-    // Hàm lưu dữ liệu tự động đồng bộ lên mây
     function saveData() {
         dbRef.set(appData).catch(err => {
             console.error("Lỗi đồng bộ dữ liệu lên mây: ", err);
         });
     }
 
-    // Hàm tải dữ liệu từ mây về khi mở web
     function loadData() {
         return new Promise((resolve) => {
             dbRef.once('value').then((snapshot) => {
@@ -919,6 +1011,7 @@
                 if (data && data.maps) {
                     appData = data;
                     if (!appData.spikeLogo) appData.spikeLogo = '';
+                    if (!appData.smokeLogo) appData.smokeLogo = '';
                 }
                 ensureMapStructures();
                 resolve();
@@ -933,11 +1026,13 @@
     function ensureMapStructures() {
         MAP_NAMES.forEach(name => {
             if (!appData.maps[name]) {
-                appData.maps[name] = { splash: '', minimap: '', zones: [], spikes: [] };
+                appData.maps[name] = { splash: '', minimap: '', zones: [], spikes: [], atkSmokes: [], defSmokes: [] };
             }
             const m = appData.maps[name];
             if (!Array.isArray(m.zones)) m.zones = [];
             if (!Array.isArray(m.spikes)) m.spikes = [];
+            if (!Array.isArray(m.atkSmokes)) m.atkSmokes = [];
+            if (!Array.isArray(m.defSmokes)) m.defSmokes = [];
         });
     }
 
@@ -967,6 +1062,7 @@
             reader.readAsDataURL(file);
         });
     }
+
     function toggleMapEditMode() {
         isMapEditMode = !isMapEditMode;
         const btn = document.getElementById('btn-edit-maps');
@@ -992,11 +1088,33 @@
         e.target.value = '';
     });
 
+    function triggerSmokeLogoUpload() {
+        document.getElementById('input-smoke-logo').click();
+    }
+
+    document.getElementById('input-smoke-logo').addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const dataUrl = await processImageFile(file, 300, 0.9, 'image/webp');
+        appData.smokeLogo = dataUrl;
+        saveData();
+        if (currentView === 'minimap' && minimapTab !== 'LINEUP') {
+            renderZonesAndSpikes();
+        }
+        alert('Đã cập nhật logo Smoke thành công!');
+        e.target.value = '';
+    });
+
     function switchView(viewName) {
         currentView = viewName;
         isDrawingZone = false;
+        isAddingSmoke = false;
+        selectedSmokeIndex = null;
         currentPolygonPoints = [];
-        updateZoneDrawButtons();
+
+        if (viewName === 'minimap') {
+            minimapTab = 'LINEUP';
+        }
 
         document.getElementById('view-maps').classList.toggle('hidden', viewName !== 'maps');
         document.getElementById('view-minimap').classList.toggle('hidden', viewName !== 'minimap');
@@ -1010,8 +1128,48 @@
         renderBreadcrumb();
 
         if (viewName === 'maps') renderMapsGrid();
-        if (viewName === 'minimap') renderMinimapView();
+        if (viewName === 'minimap') {
+            updateMinimapToolbarUI();
+            renderMinimapView();
+        }
         if (viewName === 'lineups') renderLineupsView();
+    }
+
+    function switchMinimapTab(tabName) {
+        minimapTab = tabName;
+        isDrawingZone = false;
+        isAddingSmoke = false;
+        selectedSmokeIndex = null;
+        currentPolygonPoints = [];
+        updateMinimapToolbarUI();
+        renderMinimapView();
+    }
+
+    function updateMinimapToolbarUI() {
+        const isLineupTab = minimapTab === 'LINEUP';
+
+        // Cập nhật trạng thái active cho 3 nút dưới đáy
+        ['LINEUP', 'ATK', 'DEF'].forEach(t => {
+            const tabBtn = document.getElementById(`tab-minimap-${t}`);
+            if (tabBtn) tabBtn.classList.toggle('active-tab', minimapTab === t);
+        });
+
+        // Ẩn/hiện các nút trên thanh toolbar tùy theo tab
+        document.getElementById('btn-change-minimap').classList.toggle('hidden', !isLineupTab);
+        document.getElementById('btn-draw-zone').classList.toggle('hidden', !isLineupTab);
+        document.getElementById('btn-clear-zones').classList.toggle('hidden', !isLineupTab);
+        document.getElementById('btn-finish-zone').classList.toggle('hidden', !isLineupTab || !isDrawingZone);
+
+        const btnSmoke = document.getElementById('btn-add-smoke');
+        btnSmoke.classList.toggle('hidden', isLineupTab);
+        btnSmoke.classList.toggle('active-smoke', isAddingSmoke);
+        btnSmoke.textContent = isAddingSmoke ? 'Cancel smoke [S]' : 'Smoke [S]';
+
+        const btnDelSmoke = document.getElementById('btn-delete-smoke');
+        btnDelSmoke.classList.toggle('hidden', isLineupTab || selectedSmokeIndex === null);
+
+        updateZoneDrawButtons();
+        renderBreadcrumb();
     }
 
     function goHome() {
@@ -1034,7 +1192,8 @@
         const bc = document.getElementById('breadcrumb');
         let html = '';
         if (selectedMap) {
-            html += `<span class="active">${selectedMap}</span>`;
+            const suffix = currentView === 'minimap' ? ` — ${minimapTab}` : '';
+            html += `<span class="active">${selectedMap}${suffix}</span>`;
         }
         bc.innerHTML = html;
     }
@@ -1124,45 +1283,35 @@
     }
 
     function toggleZoneDrawMode() {
+        if (minimapTab !== 'LINEUP') return;
         if (!appData.maps[selectedMap].minimap) {
             alert('Vui lòng tải ảnh minimap lên trước!');
             return;
         }
         isDrawingZone = !isDrawingZone;
-        if (isDrawingZone && isAddingSmoke) {
-            isAddingSmoke = false;
-            updateSmokeButton();
-        }
         currentPolygonPoints = [];
         updateZoneDrawButtons();
         renderZonesAndSpikes();
     }
 
     function toggleSmokeMode() {
+        if (minimapTab === 'LINEUP') return;
         if (!appData.maps[selectedMap].minimap) {
             alert('Vui lòng tải ảnh minimap lên trước!');
             return;
         }
         isAddingSmoke = !isAddingSmoke;
-        if (isAddingSmoke && isDrawingZone) {
-            isDrawingZone = false;
-            currentPolygonPoints = [];
-            updateZoneDrawButtons();
+        if (isAddingSmoke) {
+            selectedSmokeIndex = null;
         }
-        updateSmokeButton();
+        updateMinimapToolbarUI();
         renderZonesAndSpikes();
-    }
-
-    function updateSmokeButton() {
-        const btnSmoke = document.getElementById('btn-add-smoke');
-        if (!btnSmoke) return;
-        btnSmoke.classList.toggle('active-smoke', isAddingSmoke);
-        btnSmoke.textContent = isAddingSmoke ? 'Cancel smoke [S]' : 'Smoke [S]';
     }
 
     function updateZoneDrawButtons() {
         const btnDraw = document.getElementById('btn-draw-zone');
         const btnFinish = document.getElementById('btn-finish-zone');
+        if (!btnDraw || !btnFinish) return;
         if (isDrawingZone) {
             btnDraw.textContent = 'Cancle draw [D]';
             btnFinish.classList.remove('hidden');
@@ -1187,6 +1336,7 @@
     }
 
     function clearMapZones() {
+        if (minimapTab !== 'LINEUP') return;
         if (!confirm(`Xóa toàn bộ vùng trên map ${selectedMap}?`)) return;
         appData.maps[selectedMap].zones = [];
         saveData();
@@ -1195,17 +1345,49 @@
 
     document.getElementById('zone-svg-layer').addEventListener('click', (e) => {
         const rect = e.currentTarget.getBoundingClientRect();
-        if (isDrawingZone) {
+
+        if (minimapTab === 'LINEUP') {
+            if (!isDrawingZone) return;
             const x = Math.round(((e.clientX - rect.left) / rect.width) * 1000);
             const y = Math.round(((e.clientY - rect.top) / rect.height) * 1000);
             currentPolygonPoints.push({ x, y });
             renderZonesAndSpikes();
-        } else if (isAddingSmoke) {
+            return;
+        }
+
+        // Chế độ ATK hoặc DEF
+        if (isAddingSmoke) {
             const xPct = ((e.clientX - rect.left) / rect.width) * 100;
             const yPct = ((e.clientY - rect.top) / rect.height) * 100;
-            createMarkerAt(xPct, yPct, 'smoke');
+            addSmokeAt(xPct, yPct);
+        } else if (selectedSmokeIndex !== null) {
+            selectedSmokeIndex = null;
+            updateMinimapToolbarUI();
+            renderZonesAndSpikes();
         }
     });
+
+    function addSmokeAt(xPct, yPct) {
+        const mapObj = appData.maps[selectedMap];
+        const smokeList = minimapTab === 'ATK' ? mapObj.atkSmokes : mapObj.defSmokes;
+        smokeList.push({
+            x: xPct.toFixed(2),
+            y: yPct.toFixed(2)
+        });
+        saveData();
+        renderZonesAndSpikes();
+    }
+
+    function deleteSelectedSmoke() {
+        if (minimapTab === 'LINEUP' || selectedSmokeIndex === null) return;
+        const mapObj = appData.maps[selectedMap];
+        const smokeList = minimapTab === 'ATK' ? mapObj.atkSmokes : mapObj.defSmokes;
+        smokeList.splice(selectedSmokeIndex, 1);
+        selectedSmokeIndex = null;
+        saveData();
+        updateMinimapToolbarUI();
+        renderZonesAndSpikes();
+    }
 
     function renderZonesAndSpikes() {
         const mapObj = appData.maps[selectedMap];
@@ -1216,91 +1398,119 @@
 
         svg.style.cursor = (isDrawingZone || isAddingSmoke) ? 'crosshair' : 'default';
 
-        mapObj.zones.forEach((polyPoints) => {
-            const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
-            const pointsStr = polyPoints.map(p => `${p.x},${p.y}`).join(' ');
-            poly.setAttribute('points', pointsStr);
-            poly.setAttribute('class', 'plant-zone-poly');
+        // --- TAB 1: LINEUP (Hiển thị vùng đặt bomb & icon Spike) ---
+        if (minimapTab === 'LINEUP') {
+            mapObj.zones.forEach((polyPoints) => {
+                const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+                const pointsStr = polyPoints.map(p => `${p.x},${p.y}`).join(' ');
+                poly.setAttribute('points', pointsStr);
+                poly.setAttribute('class', 'plant-zone-poly');
 
-            poly.addEventListener('click', (e) => {
-                if (isDrawingZone) return;
-                e.stopPropagation();
-                const rect = svg.getBoundingClientRect();
-                const xPct = ((e.clientX - rect.left) / rect.width) * 100;
-                const yPct = ((e.clientY - rect.top) / rect.height) * 100;
-                if (isAddingSmoke) {
-                    createMarkerAt(xPct, yPct, 'smoke');
+                poly.addEventListener('click', (e) => {
+                    if (isDrawingZone) return;
+                    e.stopPropagation();
+                    const rect = svg.getBoundingClientRect();
+                    const xPct = ((e.clientX - rect.left) / rect.width) * 100;
+                    const yPct = ((e.clientY - rect.top) / rect.height) * 100;
+                    createSpikeAt(xPct, yPct);
+                });
+
+                svg.appendChild(poly);
+            });
+
+            if (isDrawingZone && currentPolygonPoints.length > 0) {
+                const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+                poly.setAttribute('points', currentPolygonPoints.map(p => `${p.x},${p.y}`).join(' '));
+                poly.setAttribute('class', 'drawing-zone-poly');
+                svg.appendChild(poly);
+
+                currentPolygonPoints.forEach(p => {
+                    const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                    circle.setAttribute('cx', p.x);
+                    circle.setAttribute('cy', p.y);
+                    circle.setAttribute('r', '6');
+                    circle.setAttribute('fill', '#f3d060');
+                    svg.appendChild(circle);
+                });
+            }
+
+            mapObj.spikes.filter(sp => sp.type !== 'smoke').forEach((spike) => {
+                const marker = document.createElement('div');
+                marker.className = 'spike-marker';
+                marker.style.left = `${spike.x}%`;
+                marker.style.top = `${spike.y}%`;
+                marker.title = 'Xem lineup vị trí này';
+
+                if (appData.spikeLogo) {
+                    marker.innerHTML = `<img src="${appData.spikeLogo}" style="width: 100%; height: 100%; object-fit: cover; display: block;" />`;
                 } else {
-                    createMarkerAt(xPct, yPct, 'spike');
+                    marker.innerHTML = `
+                        <svg viewBox="0 0 24 24">
+                            <path d="M12 2.5C12.3 2.5 12.6 2.6 12.8 2.8L19.8 6.8C20.3 7.1 20.6 7.6 20.6 8.2V15.8C20.6 16.4 20.3 16.9 19.8 17.2L12.8 21.2C12.3 21.5 11.7 21.5 11.2 21.2L4.2 17.2C3.7 16.9 3.4 16.4 3.4 15.8V8.2C3.4 7.6 3.7 7.1 4.2 6.8L11.2 2.8C11.4 2.6 11.7 2.5 12 2.5ZM12 4.6L5.4 8.4V15.6L12 19.4L18.6 15.6V8.4L12 4.6ZM12 7.8C10.1 7.8 8.6 9.3 8.6 11.2C8.6 13.1 10.1 14.6 12 14.6C13.9 14.6 15.4 13.1 15.4 11.2C15.4 9.3 13.9 7.8 12 7.8ZM7 5.2L8.2 6.2L7 7.2L5.8 6.2L7 5.2ZM17 5.2L18.2 6.2L17 7.2L15.8 6.2L17 5.2ZM12 16.2L13.2 17.2L12 18.2L10.8 17.2L12 16.2Z"/>
+                        </svg>
+                    `;
                 }
+
+                marker.onclick = (e) => {
+                    e.stopPropagation();
+                    selectedSpikeId = spike.id;
+                    switchView('lineups');
+                };
+
+                spikesLayer.appendChild(marker);
             });
-
-            svg.appendChild(poly);
-        });
-
-        if (isDrawingZone && currentPolygonPoints.length > 0) {
-            const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
-            poly.setAttribute('points', currentPolygonPoints.map(p => `${p.x},${p.y}`).join(' '));
-            poly.setAttribute('class', 'drawing-zone-poly');
-            svg.appendChild(poly);
-
-            currentPolygonPoints.forEach(p => {
-                const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-                circle.setAttribute('cx', p.x);
-                circle.setAttribute('cy', p.y);
-                circle.setAttribute('r', '6');
-                circle.setAttribute('fill', '#f3d060');
-                svg.appendChild(circle);
-            });
+            return;
         }
 
-        mapObj.spikes.forEach((spike) => {
-            const isSmoke = spike.type === 'smoke';
+        // --- TAB 2 & 3: ATK / DEF (Chỉ đặt Smoke và bấm DELETE để xóa) ---
+        const smokeList = minimapTab === 'ATK' ? mapObj.atkSmokes : mapObj.defSmokes;
+        smokeList.forEach((smoke, index) => {
+            const isSelected = selectedSmokeIndex === index;
             const marker = document.createElement('div');
-            marker.className = 'spike-marker' + (isSmoke ? ' smoke-marker' : '');
-            marker.style.left = `${spike.x}%`;
-            marker.style.top = `${spike.y}%`;
-            marker.title = isSmoke ? 'Xem Smoke vị trí này' : 'Xem lineup vị trí này';
+            marker.className = 'smoke-marker' + (isSelected ? ' selected-smoke' : '');
+            marker.style.left = `${smoke.x}%`;
+            marker.style.top = `${smoke.y}%`;
+            marker.title = 'Click để chọn và xóa Smoke';
 
-            if (isSmoke) {
-                marker.innerHTML = `
-                    <svg viewBox="0 0 24 24">
-                        <path d="M12 3C7.03 3 3 7.03 3 12s4.03 9 9 9 9-4.03 9-9-4.03-9-9-9zm0 15c-3.31 0-6-2.69-6-6 0-1.66.67-3.16 1.76-4.24l8.48 8.48C15.16 17.33 13.66 18 12 18zm4.24-1.76L7.76 7.76C8.84 6.67 10.34 6 12 6c3.31 0 6 2.69 6 6 0 1.66-.67 3.16-1.76 4.24z"/>
-                    </svg>
-                `;
-            } else if (appData.spikeLogo) {
-                marker.innerHTML = `<img src="${appData.spikeLogo}" style="width: 100%; height: 100%; object-fit: cover; display: block;" />`;
-            } else {
-                marker.innerHTML = `
-                    <svg viewBox="0 0 24 24">
-                        <path d="M12 2.5C12.3 2.5 12.6 2.6 12.8 2.8L19.8 6.8C20.3 7.1 20.6 7.6 20.6 8.2V15.8C20.6 16.4 20.3 16.9 19.8 17.2L12.8 21.2C12.3 21.5 11.7 21.5 11.2 21.2L4.2 17.2C3.7 16.9 3.4 16.4 3.4 15.8V8.2C3.4 7.6 3.7 7.1 4.2 6.8L11.2 2.8C11.4 2.6 11.7 2.5 12 2.5ZM12 4.6L5.4 8.4V15.6L12 19.4L18.6 15.6V8.4L12 4.6ZM12 7.8C10.1 7.8 8.6 9.3 8.6 11.2C8.6 13.1 10.1 14.6 12 14.6C13.9 14.6 15.4 13.1 15.4 11.2C15.4 9.3 13.9 7.8 12 7.8ZM7 5.2L8.2 6.2L7 7.2L5.8 6.2L7 5.2ZM17 5.2L18.2 6.2L17 7.2L15.8 6.2L17 5.2ZM12 16.2L13.2 17.2L12 18.2L10.8 17.2L12 16.2Z"/>
-                    </svg>
-                `;
+            if (appData.smokeLogo) {
+                marker.innerHTML = `<img src="${appData.smokeLogo}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block;" />`;
             }
 
             marker.onclick = (e) => {
                 e.stopPropagation();
-                selectedSpikeId = spike.id;
-                switchView('lineups');
+                isAddingSmoke = false;
+                selectedSmokeIndex = isSelected ? null : index;
+                updateMinimapToolbarUI();
+                renderZonesAndSpikes();
             };
+
+            if (isSelected) {
+                const delBtn = document.createElement('button');
+                delBtn.className = 'smoke-delete-popup';
+                delBtn.textContent = 'DELETE';
+                delBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    deleteSelectedSmoke();
+                };
+                marker.appendChild(delBtn);
+            }
 
             spikesLayer.appendChild(marker);
         });
     }
 
-    function createMarkerAt(xPct, yPct, type = 'spike') {
+    function createSpikeAt(xPct, yPct) {
         const mapObj = appData.maps[selectedMap];
-        const newMarker = {
-            id: (type === 'smoke' ? 'smoke_' : 'spike_') + Date.now(),
-            type: type,
+        const newSpike = {
+            id: 'spike_' + Date.now(),
             x: xPct.toFixed(2),
             y: yPct.toFixed(2),
             frames: [
-                { id: 'frame_' + Date.now(), title: type === 'smoke' ? 'Smoke 1' : 'Lineup 1', note: '', slots: ['', '', ''] }
+                { id: 'frame_' + Date.now(), title: 'Lineup 1', note: '', slots: ['', '', ''] }
             ]
         };
 
-        mapObj.spikes.push(newMarker);
+        mapObj.spikes.push(newSpike);
         saveData();
         renderZonesAndSpikes();
     }
@@ -1309,6 +1519,10 @@
         const mapObj = appData.maps[selectedMap];
         const spike = mapObj.spikes.find(sp => sp.id === selectedSpikeId);
         if (!spike) return;
+
+        document.getElementById('lineup-spike-title').textContent = `${selectedMap} — Molly lineup list`;
+        const listEl = document.getElementById('lineup-frames-list');
+        listEl.innerHTML = '';
 
         const isSmoke = spike.type === 'smoke';
         document.getElementById('lineup-spike-title').textContent = `${selectedMap} — ${isSmoke ? 'Smoke lineup list' : 'Molly lineup list'}`;
@@ -1584,17 +1798,23 @@
         }
 
         if (currentView === 'minimap') {
-            if (e.key.toLowerCase() === 'd') {
-                toggleZoneDrawMode();
-            }
-            if (e.key.toLowerCase() === 's') {
-                toggleSmokeMode();
-            }
-            if (e.key === 'Enter' && isDrawingZone) {
-                finishZonePolygon();
-            }
-            if (e.key === 'Delete' || e.key === 'Backspace') {
-                if (!isDrawingZone && !isAddingSmoke) clearMapZones();
+            if (minimapTab === 'LINEUP') {
+                if (e.key.toLowerCase() === 'd') {
+                    toggleZoneDrawMode();
+                }
+                if (e.key === 'Enter' && isDrawingZone) {
+                    finishZonePolygon();
+                }
+                if (e.key === 'Delete' || e.key === 'Backspace') {
+                    if (!isDrawingZone) clearMapZones();
+                }
+            } else {
+                if (e.key.toLowerCase() === 's') {
+                    toggleSmokeMode();
+                }
+                if ((e.key === 'Delete' || e.key === 'Backspace') && selectedSmokeIndex !== null) {
+                    deleteSelectedSmoke();
+                }
             }
         }
     });
