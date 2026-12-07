@@ -858,6 +858,7 @@
     let currentPolygonPoints = [];
     let pendingSplashMap = null;
     let pendingSlotTarget = null;
+    let hoveredSlotTarget = null;
     let isMapEditMode = false;
 
     let activeLightboxImages = [];
@@ -1283,12 +1284,20 @@
             slotsRow.className = 'lineup-slots-row';
 
             for (let i = 0; i < 3; i++) {
-                const slotDiv = document.createElement('div');
+               const slotDiv = document.createElement('div');
                 const imgData = frame.slots[i];
                 slotDiv.className = 'lineup-slot' + (imgData ? ' has-image' : '');
+
+                slotDiv.addEventListener('mouseenter', () => {
+                    hoveredSlotTarget = { frame, slotIndex: i };
+                });
+                slotDiv.addEventListener('mouseleave', () => {
+                    hoveredSlotTarget = null;
+                });
+
                 slotDiv.addEventListener('dragenter', (e) => {
-            e.preventDefault();
-        });
+                    e.preventDefault();
+                });
 
         slotDiv.addEventListener('dragover', (e) => {
             e.preventDefault();
@@ -1521,6 +1530,51 @@
         }
     });
 
+   // Dán ảnh trực tiếp từ Clipboard (Win + Shift + S -> Ctrl + V)
+    window.addEventListener('paste', async (e) => {
+        if (currentView !== 'lineups') return;
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+
+        const items = e.clipboardData && e.clipboardData.items;
+        if (!items) return;
+
+        let imageFile = null;
+        for (let i = 0; i < items.length; i++) {
+            if (items[i].type.startsWith('image/')) {
+                imageFile = items[i].getAsFile();
+                break;
+            }
+        }
+        if (!imageFile) return;
+
+        e.preventDefault();
+
+        // Ưu tiên ô đang trỏ chuột; nếu không trỏ ô nào thì tìm ô trống đầu tiên từ khung mới nhất
+        let targetFrame = hoveredSlotTarget ? hoveredSlotTarget.frame : null;
+        let targetIndex = hoveredSlotTarget ? hoveredSlotTarget.slotIndex : -1;
+
+        if (!targetFrame) {
+            const mapObj = appData.maps[selectedMap];
+            const spike = mapObj && mapObj.spikes.find(sp => sp.id === selectedSpikeId);
+            if (spike) {
+                for (let f = spike.frames.length - 1; f >= 0; f--) {
+                    const emptyIdx = spike.frames[f].slots.findIndex(s => !s);
+                    if (emptyIdx !== -1) {
+                        targetFrame = spike.frames[f];
+                        targetIndex = emptyIdx;
+                        break;
+                    }
+                }
+            }
+        }
+
+        if (targetFrame && targetIndex !== -1) {
+            const dataUrl = await processImageFile(imageFile, 1920, 0.95, 'image/webp');
+            targetFrame.slots[targetIndex] = dataUrl;
+            saveData();
+            renderLineupsView();
+        }
+    });
     initDB().then(() => {
         switchView('maps');
     });
