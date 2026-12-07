@@ -744,12 +744,20 @@
             object-fit: contain;
             box-shadow: 0 0 40px rgba(243,208,96,0.4);
             cursor: zoom-in;
-            transition: transform 0.25s ease;
+            transform-origin: center center;
+            transition: transform 0.2s ease;
+            user-select: none;
+            -webkit-user-drag: none;
+            touch-action: none;
         }
 
         .modal-overlay img.zoomed {
-            transform: scale(1.8);
-            cursor: zoom-out;
+            cursor: grab;
+        }
+
+        .modal-overlay img.zoomed.dragging {
+            cursor: grabbing;
+            transition: none;
         }
         .modal-close {
             position: absolute;
@@ -952,7 +960,7 @@
     <button class="modal-close" onclick="closeLightbox()">×</button>
     <div class="modal-content-wrapper" onclick="event.stopPropagation()">
         <button class="slider-btn slider-prev" onclick="slideImage(-1)">‹</button>
-        <img id="lightbox-img" src="" alt="Preview" onclick="this.classList.toggle('zoomed')">
+        <img id="lightbox-img" src="" alt="Preview">
         <button class="slider-btn slider-next" onclick="slideImage(1)">›</button>
         <div class="slider-counter" id="slider-counter">1 / 3</div>
     </div>
@@ -1695,13 +1703,48 @@
         document.getElementById('lightbox').classList.remove('hidden');
     }
 
+    let lbScale = 1;
+    let lbTranslateX = 0;
+    let lbTranslateY = 0;
+    let lbIsDragging = false;
+    let lbHasMoved = false;
+    let lbStartX = 0;
+    let lbStartY = 0;
+
+    function applyLightboxTransform(instant = false) {
+        const imgEl = document.getElementById('lightbox-img');
+        if (instant) imgEl.classList.add('dragging');
+        else imgEl.classList.remove('dragging');
+
+        if (lbScale <= 1) {
+            lbScale = 1;
+            lbTranslateX = 0;
+            lbTranslateY = 0;
+            imgEl.classList.remove('zoomed');
+            imgEl.style.transform = 'translate(0px, 0px) scale(1)';
+        } else {
+            imgEl.classList.add('zoomed');
+            imgEl.style.transform = `translate(${lbTranslateX}px, ${lbTranslateY}px) scale(${lbScale})`;
+        }
+    }
+
+    function resetLightboxZoom() {
+        lbScale = 1;
+        lbTranslateX = 0;
+        lbTranslateY = 0;
+        lbIsDragging = false;
+        lbHasMoved = false;
+        applyLightboxTransform(true);
+    }
+
     function updateLightboxView() {
         const imgEl = document.getElementById('lightbox-img');
         const counterEl = document.getElementById('slider-counter');
-        imgEl.classList.remove('zoomed');
+        resetLightboxZoom();
         imgEl.src = activeLightboxImages[activeLightboxIndex];
         counterEl.textContent = `${activeLightboxIndex + 1} / ${activeLightboxImages.length}`;
     }
+
     function slideImage(direction) {
         if (activeLightboxImages.length <= 1) return;
         activeLightboxIndex += direction;
@@ -1715,9 +1758,107 @@
 
     function closeLightbox(e) {
         if (e && e.target.id !== 'lightbox' && !e.target.classList.contains('modal-close')) return;
+        resetLightboxZoom();
         document.getElementById('lightbox').classList.add('hidden');
     }
 
+    // Sự kiện Zoom & Kéo di chuyển ảnh trong Lightbox
+    (function setupLightboxPanZoom() {
+        const imgEl = document.getElementById('lightbox-img');
+
+        // Nhấn giữ chuột để bắt đầu kéo
+        imgEl.addEventListener('mousedown', (e) => {
+            if (e.button !== 0) return;
+            e.preventDefault();
+            lbIsDragging = true;
+            lbHasMoved = false;
+            lbStartX = e.clientX - lbTranslateX;
+            lbStartY = e.clientY - lbTranslateY;
+            if (lbScale > 1) imgEl.classList.add('dragging');
+        });
+
+        // Di chuyển chuột để kéo ảnh
+        window.addEventListener('mousemove', (e) => {
+            if (!lbIsDragging) return;
+            const dx = e.clientX - lbStartX;
+            const dy = e.clientY - lbStartY;
+            if (Math.abs(dx - lbTranslateX) > 4 || Math.abs(dy - lbTranslateY) > 4) {
+                lbHasMoved = true;
+            }
+            if (lbScale > 1) {
+                lbTranslateX = dx;
+                lbTranslateY = dy;
+                applyLightboxTransform(true);
+            }
+        });
+
+        // Nhả chuột: nếu chưa kéo thì tính là Click để Zoom In / Zoom Out ngay tại điểm trỏ chuột
+        window.addEventListener('mouseup', (e) => {
+            if (!lbIsDragging) return;
+            lbIsDragging = false;
+            imgEl.classList.remove('dragging');
+
+            if (!lbHasMoved && e.target === imgEl) {
+                if (lbScale === 1) {
+                    const rect = imgEl.getBoundingClientRect();
+                    const offsetX = e.clientX - (rect.left + rect.width / 2);
+                    const offsetY = e.clientY - (rect.top + rect.height / 2);
+                    lbScale = 2.4;
+                    lbTranslateX = -offsetX * (lbScale - 1);
+                    lbTranslateY = -offsetY * (lbScale - 1);
+                } else {
+                    lbScale = 1;
+                    lbTranslateX = 0;
+                    lbTranslateY = 0;
+                }
+                applyLightboxTransform(false);
+            }
+        });
+
+        // Lăn con lăn chuột để phóng to/thu nhỏ từ 1x đến 4x
+        imgEl.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const rect = imgEl.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+
+            const prevScale = lbScale;
+            const delta = e.deltaY < 0 ? 0.35 : -0.35;
+            lbScale = Math.min(4, Math.max(1, +(lbScale + delta).toFixed(2)));
+
+            if (lbScale === 1) {
+                lbTranslateX = 0;
+                lbTranslateY = 0;
+            } else if (lbScale !== prevScale) {
+                const ratio = lbScale / prevScale;
+                lbTranslateX = (e.clientX - centerX) * (1 - ratio) + lbTranslateX * ratio;
+                lbTranslateY = (e.clientY - centerY) * (1 - ratio) + lbTranslateY * ratio;
+            }
+            applyLightboxTransform(true);
+        }, { passive: false });
+
+        // Hỗ trợ kéo bằng ngón tay trên điện thoại
+        imgEl.addEventListener('touchstart', (e) => {
+            if (e.touches.length === 1 && lbScale > 1) {
+                lbIsDragging = true;
+                lbStartX = e.touches[0].clientX - lbTranslateX;
+                lbStartY = e.touches[0].clientY - lbTranslateY;
+                imgEl.classList.add('dragging');
+            }
+        }, { passive: true });
+
+        imgEl.addEventListener('touchmove', (e) => {
+            if (!lbIsDragging || e.touches.length !== 1 || lbScale <= 1) return;
+            lbTranslateX = e.touches[0].clientX - lbStartX;
+            lbTranslateY = e.touches[0].clientY - lbStartY;
+            applyLightboxTransform(true);
+        }, { passive: true });
+
+        imgEl.addEventListener('touchend', () => {
+            lbIsDragging = false;
+            imgEl.classList.remove('dragging');
+        });
+    })();
     function exportBackup() {
         const dataStr = JSON.stringify(appData);
         const blob = new Blob([dataStr], { type: 'application/json' });
