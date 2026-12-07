@@ -1305,11 +1305,6 @@
         renderZonesAndSpikes();
     }
 
-        mapObj.spikes.push(newSpike);
-        saveData();
-        renderZonesAndSpikes();
-    }
-
     function renderLineupsView() {
         const mapObj = appData.maps[selectedMap];
         const spike = mapObj.spikes.find(sp => sp.id === selectedSpikeId);
@@ -1471,7 +1466,7 @@
     document.getElementById('input-slot').addEventListener('change', async (e) => {
         const file = e.target.files[0];
         if (!file || !pendingSlotTarget) return;
-        const dataUrl = await processImageFile(file, 1600, 0.88);
+        const dataUrl = await processImageFile(file, 1920, 0.95);
         const mapObj = appData.maps[selectedMap];
         const spike = mapObj.spikes.find(sp => sp.id === selectedSpikeId);
         const frame = spike.frames.find(f => f.id === pendingSlotTarget.frameId);
