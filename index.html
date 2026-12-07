@@ -629,14 +629,20 @@
         }
 
         .modal-overlay img {
-            max-width: 85vw;
-            max-height: 85vh;
+            max-width: 92vw;
+            max-height: 90vh;
             border-radius: 6px;
             border: 2px solid var(--accent-gold);
             object-fit: contain;
             box-shadow: 0 0 40px rgba(243,208,96,0.4);
+            cursor: zoom-in;
+            transition: transform 0.25s ease;
         }
 
+        .modal-overlay img.zoomed {
+            transform: scale(1.8);
+            cursor: zoom-out;
+        }
         .modal-close {
             position: absolute;
             top: 20px;
@@ -830,7 +836,7 @@
     <button class="modal-close" onclick="closeLightbox()">×</button>
     <div class="modal-content-wrapper" onclick="event.stopPropagation()">
         <button class="slider-btn slider-prev" onclick="slideImage(-1)">‹</button>
-        <img id="lightbox-img" src="" alt="Preview">
+        <img id="lightbox-img" src="" alt="Preview" onclick="this.classList.toggle('zoomed')">
         <button class="slider-btn slider-next" onclick="slideImage(1)">›</button>
         <div class="slider-counter" id="slider-counter">1 / 3</div>
     </div>
@@ -914,7 +920,7 @@
         });
     }
 
-    function processImageFile(file, maxWidth = 1800, quality = 0.9) {
+    function processImageFile(file, maxWidth = 1920, quality = 0.95, format = 'image/webp') {
         return new Promise((resolve) => {
             const reader = new FileReader();
             reader.onload = (e) => {
@@ -930,15 +936,16 @@
                     canvas.width = w;
                     canvas.height = h;
                     const ctx = canvas.getContext('2d');
+                    ctx.imageSmoothingEnabled = true;
+                    ctx.imageSmoothingQuality = 'high';
                     ctx.drawImage(img, 0, 0, w, h);
-                    resolve(canvas.toDataURL('image/jpeg', quality));
+                    resolve(canvas.toDataURL(format, quality));
                 };
                 img.src = e.target.result;
             };
             reader.readAsDataURL(file);
         });
     }
-
     function toggleMapEditMode() {
         isMapEditMode = !isMapEditMode;
         const btn = document.getElementById('btn-edit-maps');
@@ -1302,7 +1309,7 @@
             
             const file = e.dataTransfer.files && e.dataTransfer.files[0];
             if (file && file.type.startsWith('image/')) {
-                const dataUrl = await processImageFile(file, 1600, 0.88);
+                const dataUrl = await processImageFile(file, 1920, 0.95, 'image/webp');
                 frame.slots[i] = dataUrl;
                 saveData();
                 renderLineupsView();
@@ -1430,10 +1437,10 @@
     function updateLightboxView() {
         const imgEl = document.getElementById('lightbox-img');
         const counterEl = document.getElementById('slider-counter');
+        imgEl.classList.remove('zoomed');
         imgEl.src = activeLightboxImages[activeLightboxIndex];
         counterEl.textContent = `${activeLightboxIndex + 1} / ${activeLightboxImages.length}`;
     }
-
     function slideImage(direction) {
         if (activeLightboxImages.length <= 1) return;
         activeLightboxIndex += direction;
