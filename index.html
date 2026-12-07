@@ -383,18 +383,6 @@
             height: 100%;
             z-index: 5;
         }
-        if (minimapTab === 'LINEUP') {
-            if (isAddingSpike) {
-                const xPct = ((e.clientX - rect.left) / rect.width) * 100;
-                const yPct = ((e.clientY - rect.top) / rect.height) * 100;
-                createSpikeAt(xPct, yPct);
-            } else if (selectedSpikeMarkerId !== null) {
-                selectedSpikeMarkerId = null;
-                updateMinimapToolbarUI();
-                renderZonesAndSpikes();
-            }
-            return;
-        }
 
         .plant-zone-poly {
             fill: rgba(243, 208, 96, 0.22);
@@ -1477,44 +1465,6 @@
             spikesLayer.appendChild(marker);
         });
     }
-
-        // --- TAB 2 & 3: ATK / DEF (Chỉ đặt Smoke và bấm DELETE để xóa) ---
-        const smokeList = minimapTab === 'ATK' ? mapObj.atkSmokes : mapObj.defSmokes;
-        smokeList.forEach((smoke, index) => {
-            const isSelected = selectedSmokeIndex === index;
-            const marker = document.createElement('div');
-            marker.className = 'smoke-marker' + (isSelected ? ' selected-smoke' : '');
-            marker.style.left = `${smoke.x}%`;
-            marker.style.top = `${smoke.y}%`;
-            marker.title = 'Click để chọn và xóa Smoke';
-
-            if (appData.smokeLogo) {
-                marker.innerHTML = `<img src="${appData.smokeLogo}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block;" />`;
-            }
-
-            marker.onclick = (e) => {
-                e.stopPropagation();
-                isAddingSmoke = false;
-                selectedSmokeIndex = isSelected ? null : index;
-                updateMinimapToolbarUI();
-                renderZonesAndSpikes();
-            };
-
-            if (isSelected) {
-                const delBtn = document.createElement('button');
-                delBtn.className = 'smoke-delete-popup';
-                delBtn.textContent = 'DELETE';
-                delBtn.onclick = (e) => {
-                    e.stopPropagation();
-                    deleteSelectedSmoke();
-                };
-                marker.appendChild(delBtn);
-            }
-
-            spikesLayer.appendChild(marker);
-        });
-    }
-
     function createSpikeAt(xPct, yPct) {
         const mapObj = appData.maps[selectedMap];
         const newSpike = {
@@ -1873,23 +1823,23 @@
         switchView('maps');
     });
     document.addEventListener('keydown', (e) => {
-        if (minimapTab === 'LINEUP') {
-                if (e.key.toLowerCase() === 'd') {
-                    toggleSpikeMode();
-                }
-                if ((e.key === 'Delete' || e.key === 'Backspace') && selectedSpikeMarkerId !== null) {
-                    deleteSelectedSmoke();
-                }
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+
+        if (currentView === 'minimap' && minimapTab === 'LINEUP') {
+            if ((e.key === 'Delete' || e.key === 'Backspace') && selectedSpikeMarkerId !== null) {
+                deleteSelectedSmoke();
             }
-    // Đổi 'Enter' thành ' ' (dấu cách)
-    if (e.key === ' ' && document.activeElement.tagName !== 'INPUT') {
-        const addBtn = document.querySelector('.btn-add-lineup') || document.querySelector('button[onclick*="addLineup"]');
-        if (addBtn) {
-            e.preventDefault(); // Tránh việc trang web bị cuộn xuống dưới khi bấm phím cách
-            addBtn.click();
         }
-    }
-});
+
+        // Phím Space để thêm khung lineup mới
+        if (e.key === ' ') {
+            const addBtn = document.querySelector('.btn-add-lineup') || document.querySelector('button[onclick*="addLineup"]');
+            if (addBtn) {
+                e.preventDefault();
+                addBtn.click();
+            }
+        }
+    });
 </script>
 </body>
 </html>
