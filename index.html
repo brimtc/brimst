@@ -511,9 +511,18 @@
             color: var(--accent-gold-light);
             box-shadow: 0 0 18px rgba(243, 208, 96, 0.4);
         }
-        /* --- TỐI ƯU GIAO DIỆN CHO ĐIỆN THOẠI & MÀN HÌNH NHỎ --- */
-        @media (max-width: 768px) {
-            .lineup-top-bar {
+
+        /* VIEW 3: LINEUP GALLERY */
+        .lineup-container {
+            width: 92%;
+            max-width: 1380px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .lineup-top-bar {
             display: flex;
             flex-direction: row;
             justify-content: space-between;
@@ -657,7 +666,6 @@
             flex-shrink: 0;
             color: #ff6b6b;
         }
-
         /* Lightbox Slider Modal */
         .modal-overlay {
             position: fixed;
@@ -1707,7 +1715,6 @@
         document.getElementById('lightbox').classList.add('hidden');
     }
 
-    // Sự kiện Zoom & Kéo di chuyển ảnh trong Lightbox
     (function setupLightboxPanZoom() {
         const imgEl = document.getElementById('lightbox-img');
 
@@ -1799,103 +1806,7 @@
             imgEl.classList.remove('dragging');
         });
     })();
-    // Sự kiện Zoom & Kéo di chuyển ảnh trong Lightbox
-    (function setupLightboxPanZoom() {
-        const imgEl = document.getElementById('lightbox-img');
 
-        // Nhấn giữ chuột để bắt đầu kéo
-        imgEl.addEventListener('mousedown', (e) => {
-            if (e.button !== 0) return;
-            e.preventDefault();
-            lbIsDragging = true;
-            lbHasMoved = false;
-            lbStartX = e.clientX - lbTranslateX;
-            lbStartY = e.clientY - lbTranslateY;
-            if (lbScale > 1) imgEl.classList.add('dragging');
-        });
-
-        // Di chuyển chuột để kéo ảnh
-        window.addEventListener('mousemove', (e) => {
-            if (!lbIsDragging) return;
-            const dx = e.clientX - lbStartX;
-            const dy = e.clientY - lbStartY;
-            if (Math.abs(dx - lbTranslateX) > 4 || Math.abs(dy - lbTranslateY) > 4) {
-                lbHasMoved = true;
-            }
-            if (lbScale > 1) {
-                lbTranslateX = dx;
-                lbTranslateY = dy;
-                applyLightboxTransform(true);
-            }
-        });
-
-        // Nhả chuột: nếu chưa kéo thì tính là Click để Zoom In / Zoom Out ngay tại điểm trỏ chuột
-        window.addEventListener('mouseup', (e) => {
-            if (!lbIsDragging) return;
-            lbIsDragging = false;
-            imgEl.classList.remove('dragging');
-
-            if (!lbHasMoved && e.target === imgEl) {
-                if (lbScale === 1) {
-                    const rect = imgEl.getBoundingClientRect();
-                    const offsetX = e.clientX - (rect.left + rect.width / 2);
-                    const offsetY = e.clientY - (rect.top + rect.height / 2);
-                    lbScale = 2.4;
-                    lbTranslateX = -offsetX * (lbScale - 1);
-                    lbTranslateY = -offsetY * (lbScale - 1);
-                } else {
-                    lbScale = 1;
-                    lbTranslateX = 0;
-                    lbTranslateY = 0;
-                }
-                applyLightboxTransform(false);
-            }
-        });
-
-        // Lăn con lăn chuột để phóng to/thu nhỏ từ 1x đến 4x
-        imgEl.addEventListener('wheel', (e) => {
-            e.preventDefault();
-            const rect = imgEl.getBoundingClientRect();
-            const centerX = rect.left + rect.width / 2;
-            const centerY = rect.top + rect.height / 2;
-
-            const prevScale = lbScale;
-            const delta = e.deltaY < 0 ? 0.35 : -0.35;
-            lbScale = Math.min(4, Math.max(1, +(lbScale + delta).toFixed(2)));
-
-            if (lbScale === 1) {
-                lbTranslateX = 0;
-                lbTranslateY = 0;
-            } else if (lbScale !== prevScale) {
-                const ratio = lbScale / prevScale;
-                lbTranslateX = (e.clientX - centerX) * (1 - ratio) + lbTranslateX * ratio;
-                lbTranslateY = (e.clientY - centerY) * (1 - ratio) + lbTranslateY * ratio;
-            }
-            applyLightboxTransform(true);
-        }, { passive: false });
-
-        // Hỗ trợ kéo bằng ngón tay trên điện thoại
-        imgEl.addEventListener('touchstart', (e) => {
-            if (e.touches.length === 1 && lbScale > 1) {
-                lbIsDragging = true;
-                lbStartX = e.touches[0].clientX - lbTranslateX;
-                lbStartY = e.touches[0].clientY - lbTranslateY;
-                imgEl.classList.add('dragging');
-            }
-        }, { passive: true });
-
-        imgEl.addEventListener('touchmove', (e) => {
-            if (!lbIsDragging || e.touches.length !== 1 || lbScale <= 1) return;
-            lbTranslateX = e.touches[0].clientX - lbStartX;
-            lbTranslateY = e.touches[0].clientY - lbStartY;
-            applyLightboxTransform(true);
-        }, { passive: true });
-
-        imgEl.addEventListener('touchend', () => {
-            lbIsDragging = false;
-            imgEl.classList.remove('dragging');
-        });
-    })();
     function exportBackup() {
         const dataStr = JSON.stringify(appData);
         const blob = new Blob([dataStr], { type: 'application/json' });
