@@ -703,12 +703,13 @@
             border-radius: 4px;
             font-size: 13px;
             flex: 1;
+            min-width: 0;
         }
 
-        .lineup-note-input:focus {
-            outline: none;
-            border-color: var(--accent-gold);
-            box-shadow: 0 0 8px rgba(243,208,96,0.3);
+        .lineup-note-wrapper .btn-delete-frame {
+            white-space: nowrap;
+            flex-shrink: 0;
+            color: #ff6b6b;
         }
 
         /* Lightbox Slider Modal */
@@ -1515,36 +1516,11 @@
             const frameDiv = document.createElement('div');
             frameDiv.className = 'lineup-frame';
 
-            const header = document.createElement('div');
-            header.className = 'lineup-frame-header';
-
-            const titleInput = document.createElement('input');
-            titleInput.type = 'text';
-            titleInput.className = 'lineup-title-input';
-            titleInput.value = frame.title;
-            titleInput.placeholder = '';
-            titleInput.onchange = (e) => {
-                frame.title = e.target.value;
-                saveData();
-            };
-
-            const delFrameBtn = document.createElement('button');
-            delFrameBtn.textContent = 'Delete frame';
-            delFrameBtn.onclick = () => {
-                if (!confirm('Xóa khung lineup này?')) return;
-                spike.frames.splice(fIndex, 1);
-                saveData();
-                renderLineupsView();
-            };
-
-            header.appendChild(titleInput);
-            header.appendChild(delFrameBtn);
-
             const slotsRow = document.createElement('div');
             slotsRow.className = 'lineup-slots-row';
 
             for (let i = 0; i < 3; i++) {
-               const slotDiv = document.createElement('div');
+                const slotDiv = document.createElement('div');
                 const imgData = frame.slots[i];
                 slotDiv.className = 'lineup-slot' + (imgData ? ' has-image' : '');
 
@@ -1559,31 +1535,31 @@
                     e.preventDefault();
                 });
 
-        slotDiv.addEventListener('dragover', (e) => {
-            e.preventDefault();
-            slotDiv.style.borderColor = 'var(--accent-gold)';
-            slotDiv.style.backgroundColor = 'rgba(243, 208, 96, 0.05)';
-        });
+                slotDiv.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    slotDiv.style.borderColor = 'var(--accent-gold)';
+                    slotDiv.style.backgroundColor = 'rgba(243, 208, 96, 0.05)';
+                });
 
-        slotDiv.addEventListener('dragleave', (e) => {
-            e.preventDefault();
-            slotDiv.style.borderColor = '';
-            slotDiv.style.backgroundColor = '';
-        });
+                slotDiv.addEventListener('dragleave', (e) => {
+                    e.preventDefault();
+                    slotDiv.style.borderColor = '';
+                    slotDiv.style.backgroundColor = '';
+                });
 
-        slotDiv.addEventListener('drop', async (e) => {
-            e.preventDefault();
-            slotDiv.style.borderColor = '';
-            slotDiv.style.backgroundColor = '';
-            
-            const file = e.dataTransfer.files && e.dataTransfer.files[0];
-            if (file && file.type.startsWith('image/')) {
-                const dataUrl = await processImageFile(file, 1920, 0.95, 'image/webp');
-                frame.slots[i] = dataUrl;
-                saveData();
-                renderLineupsView();
-            }
-        });
+                slotDiv.addEventListener('drop', async (e) => {
+                    e.preventDefault();
+                    slotDiv.style.borderColor = '';
+                    slotDiv.style.backgroundColor = '';
+                    
+                    const file = e.dataTransfer.files && e.dataTransfer.files[0];
+                    if (file && file.type.startsWith('image/')) {
+                        const dataUrl = await processImageFile(file, 1920, 0.95, 'image/webp');
+                        frame.slots[i] = dataUrl;
+                        saveData();
+                        renderLineupsView();
+                    }
+                });
 
                 if (imgData) {
                     const img = document.createElement('img');
@@ -1647,16 +1623,25 @@
                 saveData();
             };
 
+            const delFrameBtn = document.createElement('button');
+            delFrameBtn.className = 'btn-delete-frame';
+            delFrameBtn.textContent = 'Delete frame';
+            delFrameBtn.onclick = () => {
+                if (!confirm('Xóa khung lineup này?')) return;
+                spike.frames.splice(fIndex, 1);
+                saveData();
+                renderLineupsView();
+            };
+
             noteWrapper.appendChild(noteLabel);
             noteWrapper.appendChild(noteInput);
+            noteWrapper.appendChild(delFrameBtn);
 
-            frameDiv.appendChild(header);
             frameDiv.appendChild(slotsRow);
             frameDiv.appendChild(noteWrapper);
             listEl.appendChild(frameDiv);
         });
     }
-
     document.getElementById('input-slot').addEventListener('change', async (e) => {
         const file = e.target.files[0];
         if (!file || !pendingSlotTarget) return;
