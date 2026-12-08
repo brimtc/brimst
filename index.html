@@ -867,10 +867,25 @@
             .lineup-top-bar h2 {
                 font-size: 14px !important;
             }
+            .lineup-top-bar {
+                flex-wrap: wrap;
+            }
             .lineup-top-bar button {
                 padding: 6px 10px;
                 font-size: 12px;
                 white-space: nowrap;
+            }
+            .slider-prev {
+                left: 8px;
+                width: 38px;
+                height: 38px;
+                font-size: 20px;
+            }
+            .slider-next {
+                right: 8px;
+                width: 38px;
+                height: 38px;
+                font-size: 20px;
             }
         }
         /* Hiệu ứng trực quan khi kéo ảnh lướt qua ô slot */
@@ -946,7 +961,8 @@
                     <h2 id="lineup-spike-title" style="font-size: 18px; font-family: 'Cinzel', serif; color: var(--accent-gold);">Molly lineup list</h2>
                     <p style="font-size: 12px; color: var(--text-muted); margin-top:4px;"></p>
                 </div>
-                <div style="display:flex; gap:10px;">
+                <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end;">
+                    <button onclick="goBack()">Back</button>
                     <button onclick="deleteCurrentSpike()" style="color:#ff6b6b;">Delete spike</button>
                     <button class="primary" onclick="addLineupFrame()">+Add</button>
                 </div>
@@ -1956,12 +1972,19 @@
             applyLightboxTransform(true);
         }, { passive: false });
 
+        let lbSwipeStartX = null;
+        let lbSwipeStartY = null;
+
         imgEl.addEventListener('touchstart', (e) => {
-            if (e.touches.length === 1 && lbScale > 1) {
+            if (e.touches.length !== 1) return;
+            if (lbScale > 1) {
                 lbIsDragging = true;
                 lbStartX = e.touches[0].clientX - lbTranslateX;
                 lbStartY = e.touches[0].clientY - lbTranslateY;
                 imgEl.classList.add('dragging');
+            } else {
+                lbSwipeStartX = e.touches[0].clientX;
+                lbSwipeStartY = e.touches[0].clientY;
             }
         }, { passive: true });
 
@@ -1972,12 +1995,22 @@
             applyLightboxTransform(true);
         }, { passive: true });
 
-        imgEl.addEventListener('touchend', () => {
-            lbIsDragging = false;
-            imgEl.classList.remove('dragging');
+        imgEl.addEventListener('touchend', (e) => {
+            if (lbIsDragging) {
+                lbIsDragging = false;
+                imgEl.classList.remove('dragging');
+            }
+            if (lbScale === 1 && lbSwipeStartX !== null && e.changedTouches.length === 1) {
+                const dx = e.changedTouches[0].clientX - lbSwipeStartX;
+                const dy = e.changedTouches[0].clientY - lbSwipeStartY;
+                if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+                    slideImage(dx < 0 ? 1 : -1);
+                }
+            }
+            lbSwipeStartX = null;
+            lbSwipeStartY = null;
         });
     })();
-
     function exportBackup() {
         const dataStr = JSON.stringify(appData);
         const blob = new Blob([dataStr], { type: 'application/json' });
