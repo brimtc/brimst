@@ -351,7 +351,6 @@
             z-index: 1;
         }
 
-        /* Khung bao ôm sát tỷ lệ ảnh gốc của minimap */
         .minimap-canvas-wrapper {
             position: relative;
             width: 100%;
@@ -375,7 +374,6 @@
             position: relative;
         }
 
-        /* Overlay bắt tọa độ */
         #zone-svg-layer {
             position: absolute;
             inset: 0;
@@ -384,7 +382,6 @@
             z-index: 5;
         }
 
-        /* Spike Marker co giãn theo % bản đồ */
         .spike-marker {
             position: absolute;
             transform: translate(-50%, -50%);
@@ -430,7 +427,6 @@
             box-shadow: 0 0 15px rgba(243, 208, 96, 0.7);
         }
 
-        /* Smoke Marker co giãn theo % bản đồ */
         .smoke-marker {
             position: absolute;
             transform: translate(-50%, -50%);
@@ -481,7 +477,6 @@
             background: #ff2a2a;
         }
 
-        /* 3 nút chuyển đổi LINEUP / ATK / DEF */
         .minimap-bottom-tabs {
             width: 100%;
             max-width: 920px;
@@ -516,7 +511,6 @@
             color: var(--accent-gold-light);
             box-shadow: 0 0 18px rgba(243, 208, 96, 0.4);
         }
-
         /* --- TỐI ƯU GIAO DIỆN CHO ĐIỆN THOẠI & MÀN HÌNH NHỎ --- */
         @media (max-width: 768px) {
             header {
@@ -581,19 +575,32 @@
                 width: 100%;
             }
             .lineup-top-bar {
-                padding: 12px 14px;
-                flex-direction: column;
-                gap: 10px;
-                align-items: flex-start;
-            }
-            .lineup-title-input {
-                width: 100%;
-            }
+            display: flex;
+            flex-direction: row;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            background: var(--bg-card);
+            padding: 16px 24px;
+            border-radius: 6px;
+            border: 2px solid var(--border-gold);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.7);
         }
-        .lineup-title-input:focus {
-            outline: none;
-            border-color: var(--accent-gold);
-            box-shadow: 0 0 8px rgba(243,208,96,0.3);
+
+        .lineup-top-bar h2 {
+            margin: 0;
+        }
+
+        .lineup-frame {
+            background-color: var(--bg-card);
+            border: 2px solid var(--accent-gold);
+            border-radius: 8px;
+            padding: 20px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 22px;
+            box-shadow: 0 6px 22px rgba(0,0,0,0.65), inset 0 0 12px rgba(243, 208, 96, 0.08);
+            position: relative;
         }
 
         .lineup-slots-row {
@@ -678,7 +685,7 @@
             background: var(--accent-crimson);
         }
 
-        /* Khung Note */
+        /* Khung Note + Nút Delete frame */
         .lineup-note-wrapper {
             display: flex;
             align-items: center;
@@ -805,26 +812,33 @@
             font-family: 'Cinzel', serif;
         }
         /* --- TỐI ƯU GIAO DIỆN CHO ĐIỆN THOẠI --- */
-@media (max-width: 768px) {
-    header {
-        padding: 10px 16px;
-    }
-    .brand h1 {
-        font-size: 14px;
-        letter-spacing: 1px;
-    }
-    .header-actions {
-        gap: 6px;
-    }
-    .header-actions button {
-        padding: 6px 10px;
-        font-size: 11px;
-    }
-    main {
-        padding: 16px 12px;
-    }
-    /* Bản đồ thu gọn thành 1 cột trên màn hình nhỏ */
-    .map-grid {
+        @media (max-width: 768px) {
+            header {
+                padding: 10px 14px;
+            }
+            .brand h1 {
+                font-size: 14px;
+                letter-spacing: 1px;
+            }
+            .header-actions {
+                gap: 6px;
+            }
+            .header-actions button {
+                padding: 6px 10px;
+                font-size: 11px;
+            }
+            .nav-bar {
+                padding: 10px 16px;
+            }
+            .breadcrumb {
+                font-size: 15px;
+                letter-spacing: 2px;
+            }
+            main {
+                padding: 14px 10px;
+            }
+            /* Điện thoại: mỗi map 1 hàng để scroll chọn */
+            .map-grid {
                 grid-template-columns: 1fr;
                 gap: 12px;
             }
@@ -835,39 +849,48 @@
                 font-size: 22px;
                 letter-spacing: 3px;
             }
-    /* Thu phóng Minimap và Toolbar vừa khít màn hình điện thoại */
-    .minimap-workspace {
-        width: 100%;
-    }
-    .minimap-toolbar {
-        width: 100% !important;
-        padding: 10px;
-        gap: 6px;
-    }
-    .minimap-toolbar button {
-        padding: 6px 10px;
-        font-size: 11px;
-    }
-    .minimap-stage {
-        width: 100% !important;
-        height: 100vw !important; /* Vuông theo chiều ngang màn hình điện thoại */
-        max-height: 400px;
-    }
-    /* Khung Lineup gallery */
-    .lineup-container {
-        width: 100%;
-        padding: 0;
-    }
-    .lineup-top-bar {
-        padding: 12px 16px;
-        flex-direction: column;
-        gap: 10px;
-        align-items: flex-start;
-    }
-    .lineup-title-input {
-        width: 100%;
-    }
-}
+            .minimap-toolbar {
+                padding: 10px;
+                gap: 6px;
+            }
+            .minimap-toolbar::before,
+            .minimap-toolbar::after {
+                display: none;
+            }
+            .minimap-toolbar button {
+                padding: 6px 10px;
+                font-size: 11px;
+            }
+            .minimap-bottom-tabs {
+                gap: 6px;
+            }
+            .minimap-tab-btn {
+                padding: 9px 6px;
+                font-size: 12px;
+                letter-spacing: 1px;
+            }
+            .minimap-stage {
+                min-height: 240px;
+            }
+            .lineup-container {
+                width: 100%;
+            }
+            .lineup-top-bar {
+                padding: 12px 14px;
+                flex-direction: row;
+                justify-content: space-between;
+                align-items: center;
+                gap: 8px;
+            }
+            .lineup-top-bar h2 {
+                font-size: 14px !important;
+            }
+            .lineup-top-bar button {
+                padding: 6px 10px;
+                font-size: 12px;
+                white-space: nowrap;
+            }
+        }
         /* Hiệu ứng trực quan khi kéo ảnh lướt qua ô slot */
 .lineup-slot.drag-over {
     border-color: var(--accent-gold) !important;
@@ -1340,7 +1363,6 @@
             return;
         }
 
-        // Chế độ ATK hoặc DEF
         if (isAddingSmoke) {
             const xPct = ((e.clientX - rect.left) / rect.width) * 100;
             const yPct = ((e.clientY - rect.top) / rect.height) * 100;
@@ -1351,6 +1373,7 @@
             renderZonesAndSpikes();
         }
     });
+
     function addSmokeAt(xPct, yPct) {
         const mapObj = appData.maps[selectedMap];
         const smokeList = minimapTab === 'ATK' ? mapObj.atkSmokes : mapObj.defSmokes;
@@ -1396,7 +1419,7 @@
 
         svg.style.cursor = (isAddingSpike || isAddingSmoke) ? 'crosshair' : 'default';
 
-        // --- TAB 1: LINEUP (Hiển thị các icon Spike) ---
+        // --- TAB 1: LINEUP ---
         if (minimapTab === 'LINEUP') {
             mapObj.spikes.filter(sp => sp.type !== 'smoke').forEach((spike) => {
                 const isSelected = selectedSpikeMarkerId === spike.id;
@@ -1407,7 +1430,7 @@
                 marker.title = 'Chuột trái: Xem lineup | Chuột phải: Xóa Spike';
 
                 if (appData.spikeLogo) {
-                    marker.innerHTML = `<img src="${appData.spikeLogo}" style="width: 100%; height: 100%; object-fit: cover; display: block;" />`;
+                    marker.innerHTML = `<img src="${appData.spikeLogo}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block;" />`;
                 } else {
                     marker.innerHTML = `
                         <svg viewBox="0 0 24 24">
@@ -1416,14 +1439,12 @@
                     `;
                 }
 
-                // Chuột trái: mở trang 3 ảnh lineup
                 marker.onclick = (e) => {
                     e.stopPropagation();
                     selectedSpikeId = spike.id;
                     switchView('lineups');
                 };
 
-                // Chuột phải: chọn Spike và hiện nút DELETE
                 marker.oncontextmenu = (e) => {
                     e.preventDefault();
                     e.stopPropagation();
@@ -1449,7 +1470,7 @@
             return;
         }
 
-        // --- TAB 2 & 3: ATK / DEF (Đặt Smoke và bấm DELETE để xóa) ---
+        // --- TAB 2 & 3: ATK / DEF ---
         const smokeList = minimapTab === 'ATK' ? mapObj.atkSmokes : mapObj.defSmokes;
         smokeList.forEach((smoke, index) => {
             const isSelected = selectedSmokeIndex === index;
@@ -1551,7 +1572,7 @@
                     e.preventDefault();
                     slotDiv.style.borderColor = '';
                     slotDiv.style.backgroundColor = '';
-                    
+
                     const file = e.dataTransfer.files && e.dataTransfer.files[0];
                     if (file && file.type.startsWith('image/')) {
                         const dataUrl = await processImageFile(file, 1920, 0.95, 'image/webp');
@@ -1722,6 +1743,40 @@
         applyLightboxTransform(true);
     }
 
+    let lbScale = 1;
+    let lbTranslateX = 0;
+    let lbTranslateY = 0;
+    let lbIsDragging = false;
+    let lbHasMoved = false;
+    let lbStartX = 0;
+    let lbStartY = 0;
+
+    function applyLightboxTransform(instant = false) {
+        const imgEl = document.getElementById('lightbox-img');
+        if (instant) imgEl.classList.add('dragging');
+        else imgEl.classList.remove('dragging');
+
+        if (lbScale <= 1) {
+            lbScale = 1;
+            lbTranslateX = 0;
+            lbTranslateY = 0;
+            imgEl.classList.remove('zoomed');
+            imgEl.style.transform = 'translate(0px, 0px) scale(1)';
+        } else {
+            imgEl.classList.add('zoomed');
+            imgEl.style.transform = `translate(${lbTranslateX}px, ${lbTranslateY}px) scale(${lbScale})`;
+        }
+    }
+
+    function resetLightboxZoom() {
+        lbScale = 1;
+        lbTranslateX = 0;
+        lbTranslateY = 0;
+        lbIsDragging = false;
+        lbHasMoved = false;
+        applyLightboxTransform(true);
+    }
+
     function updateLightboxView() {
         const imgEl = document.getElementById('lightbox-img');
         const counterEl = document.getElementById('slider-counter');
@@ -1746,6 +1801,98 @@
         resetLightboxZoom();
         document.getElementById('lightbox').classList.add('hidden');
     }
+
+    (function setupLightboxPanZoom() {
+        const imgEl = document.getElementById('lightbox-img');
+
+        imgEl.addEventListener('mousedown', (e) => {
+            if (e.button !== 0) return;
+            e.preventDefault();
+            lbIsDragging = true;
+            lbHasMoved = false;
+            lbStartX = e.clientX - lbTranslateX;
+            lbStartY = e.clientY - lbTranslateY;
+            if (lbScale > 1) imgEl.classList.add('dragging');
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (!lbIsDragging) return;
+            const dx = e.clientX - lbStartX;
+            const dy = e.clientY - lbStartY;
+            if (Math.abs(dx - lbTranslateX) > 4 || Math.abs(dy - lbTranslateY) > 4) {
+                lbHasMoved = true;
+            }
+            if (lbScale > 1) {
+                lbTranslateX = dx;
+                lbTranslateY = dy;
+                applyLightboxTransform(true);
+            }
+        });
+
+        window.addEventListener('mouseup', (e) => {
+            if (!lbIsDragging) return;
+            lbIsDragging = false;
+            imgEl.classList.remove('dragging');
+
+            if (!lbHasMoved && e.target === imgEl) {
+                if (lbScale === 1) {
+                    const rect = imgEl.getBoundingClientRect();
+                    const offsetX = e.clientX - (rect.left + rect.width / 2);
+                    const offsetY = e.clientY - (rect.top + rect.height / 2);
+                    lbScale = 2.4;
+                    lbTranslateX = -offsetX * (lbScale - 1);
+                    lbTranslateY = -offsetY * (lbScale - 1);
+                } else {
+                    lbScale = 1;
+                    lbTranslateX = 0;
+                    lbTranslateY = 0;
+                }
+                applyLightboxTransform(false);
+            }
+        });
+
+        imgEl.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const rect = imgEl.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+
+            const prevScale = lbScale;
+            const delta = e.deltaY < 0 ? 0.35 : -0.35;
+            lbScale = Math.min(4, Math.max(1, +(lbScale + delta).toFixed(2)));
+
+            if (lbScale === 1) {
+                lbTranslateX = 0;
+                lbTranslateY = 0;
+            } else if (lbScale !== prevScale) {
+                const ratio = lbScale / prevScale;
+                lbTranslateX = (e.clientX - centerX) * (1 - ratio) + lbTranslateX * ratio;
+                lbTranslateY = (e.clientY - centerY) * (1 - ratio) + lbTranslateY * ratio;
+            }
+            applyLightboxTransform(true);
+        }, { passive: false });
+
+        imgEl.addEventListener('touchstart', (e) => {
+            if (e.touches.length === 1 && lbScale > 1) {
+                lbIsDragging = true;
+                lbStartX = e.touches[0].clientX - lbTranslateX;
+                lbStartY = e.touches[0].clientY - lbTranslateY;
+                imgEl.classList.add('dragging');
+            }
+        }, { passive: true });
+
+        imgEl.addEventListener('touchmove', (e) => {
+            if (!lbIsDragging || e.touches.length !== 1 || lbScale <= 1) return;
+            lbTranslateX = e.touches[0].clientX - lbStartX;
+            lbTranslateY = e.touches[0].clientY - lbStartY;
+            applyLightboxTransform(true);
+        }, { passive: true });
+
+        imgEl.addEventListener('touchend', () => {
+            lbIsDragging = false;
+            imgEl.classList.remove('dragging');
+        });
+    })();
 
     // Sự kiện Zoom & Kéo di chuyển ảnh trong Lightbox
     (function setupLightboxPanZoom() {
