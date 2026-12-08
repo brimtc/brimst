@@ -870,10 +870,16 @@
             .lineup-top-bar {
                 flex-wrap: wrap;
             }
+            .lineup-top-bar {
+                flex-wrap: wrap;
+            }
             .lineup-top-bar button {
                 padding: 6px 10px;
                 font-size: 12px;
                 white-space: nowrap;
+            }
+            .slider-btn {
+                display: none !important;
             }
             .slider-prev {
                 left: 8px;
@@ -989,7 +995,6 @@
         <div class="slider-counter" id="slider-counter">1 / 3</div>
     </div>
 </div>
-
 <script>
     const MAP_NAMES = [
         'ABYSS', 'ASCENT', 'BIND', 'CORRODE',
@@ -1844,6 +1849,7 @@
     }
 
     let lbScale = 1;
+    let lbClickStep = 0; // 0: bình thường | 1: zoom lần 1 | 2: zoom thêm 1.5x
     let lbTranslateX = 0;
     let lbTranslateY = 0;
     let lbIsDragging = false;
@@ -1858,6 +1864,7 @@
 
         if (lbScale <= 1) {
             lbScale = 1;
+            lbClickStep = 0;
             lbTranslateX = 0;
             lbTranslateY = 0;
             imgEl.classList.remove('zoomed');
@@ -1870,6 +1877,7 @@
 
     function resetLightboxZoom() {
         lbScale = 1;
+        lbClickStep = 0;
         lbTranslateX = 0;
         lbTranslateY = 0;
         lbIsDragging = false;
@@ -1905,6 +1913,7 @@
     (function setupLightboxPanZoom() {
         const imgEl = document.getElementById('lightbox-img');
 
+        // --- PC: KÉO DI CHUYỂN & CLICK ZOOM 2 NẤC ---
         imgEl.addEventListener('mousedown', (e) => {
             if (e.button !== 0) return;
             e.preventDefault();
@@ -1935,15 +1944,28 @@
             imgEl.classList.remove('dragging');
 
             if (!lbHasMoved && e.target === imgEl) {
-                if (lbScale === 1) {
-                    const rect = imgEl.getBoundingClientRect();
-                    const offsetX = e.clientX - (rect.left + rect.width / 2);
-                    const offsetY = e.clientY - (rect.top + rect.height / 2);
-                    lbScale = 2.4;
-                    lbTranslateX = -offsetX * (lbScale - 1);
-                    lbTranslateY = -offsetY * (lbScale - 1);
+                const rect = imgEl.getBoundingClientRect();
+                const centerX = rect.left + rect.width / 2;
+                const centerY = rect.top + rect.height / 2;
+
+                if (lbScale === 1 || lbClickStep === 0) {
+                    // Click lần 1: Zoom 2.2x vào vị trí con trỏ
+                    lbScale = 2.2;
+                    lbClickStep = 1;
+                    lbTranslateX = -(e.clientX - centerX) * (lbScale - 1);
+                    lbTranslateY = -(e.clientY - centerY) * (lbScale - 1);
+                } else if (lbClickStep === 1) {
+                    // Click lần 2: Zoom thêm 1.5x so với lần 1 (2.2 * 1.5 = 3.3x)
+                    const prevScale = lbScale;
+                    lbScale = +(lbScale * 1.5).toFixed(2);
+                    lbClickStep = 2;
+                    const ratio = lbScale / prevScale;
+                    lbTranslateX = (e.clientX - centerX) * (1 - ratio) + lbTranslateX * ratio;
+                    lbTranslateY = (e.clientY - centerY) * (1 - ratio) + lbTranslateY * ratio;
                 } else {
+                    // Click lần 3: Trở về kích thước ban đầu
                     lbScale = 1;
+                    lbClickStep = 0;
                     lbTranslateX = 0;
                     lbTranslateY = 0;
                 }
@@ -1951,6 +1973,7 @@
             }
         });
 
+        // Lăn con lăn chuột trên PC để zoom tự do
         imgEl.addEventListener('wheel', (e) => {
             e.preventDefault();
             const rect = imgEl.getBoundingClientRect();
@@ -1959,12 +1982,14 @@
 
             const prevScale = lbScale;
             const delta = e.deltaY < 0 ? 0.35 : -0.35;
-            lbScale = Math.min(4, Math.max(1, +(lbScale + delta).toFixed(2)));
+            lbScale = Math.min(8, Math.max(1, +(lbScale + delta).toFixed(2)));
 
             if (lbScale === 1) {
+                lbClickStep = 0;
                 lbTranslateX = 0;
                 lbTranslateY = 0;
             } else if (lbScale !== prevScale) {
+                lbClickStep = 2;
                 const ratio = lbScale / prevScale;
                 lbTranslateX = (e.clientX - centerX) * (1 - ratio) + lbTranslateX * ratio;
                 lbTranslateY = (e.clientY - centerY) * (1 - ratio) + lbTranslateY * ratio;
@@ -1972,43 +1997,100 @@
             applyLightboxTransform(true);
         }, { passive: false });
 
+        // --- ĐIỆN THOẠI: ZOOM 2 NGÓN TỰ DO, KÉO 1 NGÓN & VUỐT CHUYỂN ẢNH ---
         let lbSwipeStartX = null;
         let lbSwipeStartY = null;
+        let lbIsPinching = false;
+        let lbPinchStartDist = 0;
+        let lbPinchStartScale = 1;
+        let lbPinchStartMidX = 0;
+        let lbPinchStartMidY = 0;
+        let lbPinchStartTransX = 0;
+        let lbPinchStartTransY = 0;
+
+        function getTouchDistance(t1, t2) {
+            return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+        }
 
         imgEl.addEventListener('touchstart', (e) => {
-            if (e.touches.length !== 1) return;
-            if (lbScale > 1) {
-                lbIsDragging = true;
-                lbStartX = e.touches[0].clientX - lbTranslateX;
-                lbStartY = e.touches[0].clientY - lbTranslateY;
+            if (e.touches.length === 2) {
+                // Bắt đầu dùng 2 ngón tay để zoom
+                lbIsPinching = true;
+                lbIsDragging = false;
+                lbSwipeStartX = null;
+                lbPinchStartDist = getTouchDistance(e.touches[0], e.touches[1]);
+                lbPinchStartScale = lbScale;
+                lbPinchStartMidX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+                lbPinchStartMidY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+                lbPinchStartTransX = lbTranslateX;
+                lbPinchStartTransY = lbTranslateY;
                 imgEl.classList.add('dragging');
-            } else {
-                lbSwipeStartX = e.touches[0].clientX;
-                lbSwipeStartY = e.touches[0].clientY;
+            } else if (e.touches.length === 1 && !lbIsPinching) {
+                if (lbScale > 1) {
+                    lbIsDragging = true;
+                    lbStartX = e.touches[0].clientX - lbTranslateX;
+                    lbStartY = e.touches[0].clientY - lbTranslateY;
+                    imgEl.classList.add('dragging');
+                } else {
+                    lbSwipeStartX = e.touches[0].clientX;
+                    lbSwipeStartY = e.touches[0].clientY;
+                }
             }
         }, { passive: true });
 
         imgEl.addEventListener('touchmove', (e) => {
-            if (!lbIsDragging || e.touches.length !== 1 || lbScale <= 1) return;
-            lbTranslateX = e.touches[0].clientX - lbStartX;
-            lbTranslateY = e.touches[0].clientY - lbStartY;
-            applyLightboxTransform(true);
+            if (e.touches.length === 2 && lbIsPinching) {
+                const currentDist = getTouchDistance(e.touches[0], e.touches[1]);
+                if (lbPinchStartDist <= 0) return;
+
+                const rect = imgEl.getBoundingClientRect();
+                const centerX = rect.left + rect.width / 2;
+                const centerY = rect.top + rect.height / 2;
+
+                const newScale = Math.min(8, Math.max(1, +(lbPinchStartScale * (currentDist / lbPinchStartDist)).toFixed(3)));
+                const ratio = newScale / lbPinchStartScale;
+
+                const currentMidX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+                const currentMidY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+
+                lbScale = newScale;
+                if (lbScale <= 1) {
+                    lbScale = 1;
+                    lbTranslateX = 0;
+                    lbTranslateY = 0;
+                } else {
+                    lbTranslateX = (lbPinchStartMidX - centerX) * (1 - ratio) + lbPinchStartTransX * ratio + (currentMidX - lbPinchStartMidX);
+                    lbTranslateY = (lbPinchStartMidY - centerY) * (1 - ratio) + lbPinchStartTransY * ratio + (currentMidY - lbPinchStartMidY);
+                }
+                applyLightboxTransform(true);
+            } else if (e.touches.length === 1 && lbIsDragging && lbScale > 1) {
+                lbTranslateX = e.touches[0].clientX - lbStartX;
+                lbTranslateY = e.touches[0].clientY - lbStartY;
+                applyLightboxTransform(true);
+            }
         }, { passive: true });
 
         imgEl.addEventListener('touchend', (e) => {
-            if (lbIsDragging) {
-                lbIsDragging = false;
-                imgEl.classList.remove('dragging');
+            if (e.touches.length < 2) {
+                lbIsPinching = false;
             }
-            if (lbScale === 1 && lbSwipeStartX !== null && e.changedTouches.length === 1) {
-                const dx = e.changedTouches[0].clientX - lbSwipeStartX;
-                const dy = e.changedTouches[0].clientY - lbSwipeStartY;
-                if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.2) {
-                    slideImage(dx < 0 ? 1 : -1);
+            if (e.touches.length === 0) {
+                if (lbIsDragging) {
+                    lbIsDragging = false;
                 }
+                imgEl.classList.remove('dragging');
+
+                // Vuốt ngang 1 ngón khi ảnh đang ở mức 1x để chuyển ảnh tiếp theo
+                if (lbScale === 1 && lbSwipeStartX !== null && e.changedTouches.length === 1) {
+                    const dx = e.changedTouches[0].clientX - lbSwipeStartX;
+                    const dy = e.changedTouches[0].clientY - lbSwipeStartY;
+                    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+                        slideImage(dx < 0 ? 1 : -1);
+                    }
+                }
+                lbSwipeStartX = null;
+                lbSwipeStartY = null;
             }
-            lbSwipeStartX = null;
-            lbSwipeStartY = null;
         });
     })();
     function exportBackup() {
