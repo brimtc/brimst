@@ -513,67 +513,6 @@
         }
         /* --- TỐI ƯU GIAO DIỆN CHO ĐIỆN THOẠI & MÀN HÌNH NHỎ --- */
         @media (max-width: 768px) {
-            header {
-                padding: 10px 14px;
-            }
-            .brand h1 {
-                font-size: 14px;
-                letter-spacing: 1px;
-            }
-            .header-actions {
-                gap: 6px;
-            }
-            .header-actions button {
-                padding: 6px 10px;
-                font-size: 11px;
-            }
-            .nav-bar {
-                padding: 10px 16px;
-            }
-            .breadcrumb {
-                font-size: 15px;
-                letter-spacing: 2px;
-            }
-            main {
-                padding: 14px 10px;
-            }
-            .map-grid {
-                grid-template-columns: repeat(2, 1fr);
-                gap: 10px;
-            }
-            .map-card {
-                height: 130px;
-            }
-            .map-card-title {
-                font-size: 18px;
-                letter-spacing: 2px;
-            }
-            .minimap-toolbar {
-                padding: 10px;
-                gap: 6px;
-            }
-            .minimap-toolbar::before,
-            .minimap-toolbar::after {
-                display: none;
-            }
-            .minimap-toolbar button {
-                padding: 6px 10px;
-                font-size: 11px;
-            }
-            .minimap-bottom-tabs {
-                gap: 6px;
-            }
-            .minimap-tab-btn {
-                padding: 9px 6px;
-                font-size: 12px;
-                letter-spacing: 1px;
-            }
-            .minimap-stage {
-                min-height: 240px;
-            }
-            .lineup-container {
-                width: 100%;
-            }
             .lineup-top-bar {
             display: flex;
             flex-direction: row;
@@ -1743,40 +1682,6 @@
         applyLightboxTransform(true);
     }
 
-    let lbScale = 1;
-    let lbTranslateX = 0;
-    let lbTranslateY = 0;
-    let lbIsDragging = false;
-    let lbHasMoved = false;
-    let lbStartX = 0;
-    let lbStartY = 0;
-
-    function applyLightboxTransform(instant = false) {
-        const imgEl = document.getElementById('lightbox-img');
-        if (instant) imgEl.classList.add('dragging');
-        else imgEl.classList.remove('dragging');
-
-        if (lbScale <= 1) {
-            lbScale = 1;
-            lbTranslateX = 0;
-            lbTranslateY = 0;
-            imgEl.classList.remove('zoomed');
-            imgEl.style.transform = 'translate(0px, 0px) scale(1)';
-        } else {
-            imgEl.classList.add('zoomed');
-            imgEl.style.transform = `translate(${lbTranslateX}px, ${lbTranslateY}px) scale(${lbScale})`;
-        }
-    }
-
-    function resetLightboxZoom() {
-        lbScale = 1;
-        lbTranslateX = 0;
-        lbTranslateY = 0;
-        lbIsDragging = false;
-        lbHasMoved = false;
-        applyLightboxTransform(true);
-    }
-
     function updateLightboxView() {
         const imgEl = document.getElementById('lightbox-img');
         const counterEl = document.getElementById('slider-counter');
@@ -1802,6 +1707,7 @@
         document.getElementById('lightbox').classList.add('hidden');
     }
 
+    // Sự kiện Zoom & Kéo di chuyển ảnh trong Lightbox
     (function setupLightboxPanZoom() {
         const imgEl = document.getElementById('lightbox-img');
 
@@ -1893,7 +1799,6 @@
             imgEl.classList.remove('dragging');
         });
     })();
-
     // Sự kiện Zoom & Kéo di chuyển ảnh trong Lightbox
     (function setupLightboxPanZoom() {
         const imgEl = document.getElementById('lightbox-img');
