@@ -21,6 +21,7 @@
             --text-muted: #9aa8bc;
             --border-color: #2a3852;
             --border-gold: #f3d06077;
+            --smoke-size: 4.5%;
         }
 
         * {
@@ -451,8 +452,8 @@
             position: absolute;
             transform: translate(-50%, -50%);
             z-index: 10;
-            width: 5.5%;
-            min-width: 24px;
+            width: var(--smoke-size);
+            min-width: 20px;
             aspect-ratio: 1 / 1;
             border-radius: 50%;
             background: radial-gradient(circle, rgba(255, 140, 66, 0.85) 30%, rgba(217, 91, 22, 0.95) 100%);
@@ -465,6 +466,20 @@
             transition: transform 0.15s ease, box-shadow 0.15s ease;
         }
 
+        /* Vòng tròn mờ ướm vị trí khi bấm Smoke [S] */
+        .smoke-preview-cursor {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            width: var(--smoke-size);
+            min-width: 20px;
+            aspect-ratio: 1 / 1;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255, 140, 66, 0.28) 40%, rgba(255, 140, 66, 0.45) 100%);
+            border: 2px dashed #fff5c0;
+            box-shadow: 0 0 14px rgba(255, 140, 66, 0.75);
+            pointer-events: none;
+            z-index: 12;
+        }
         .smoke-marker:hover,
         .smoke-marker.selected-smoke,
         .spike-marker.selected-spike {
@@ -917,6 +932,7 @@
                     </div>
                     <svg id="zone-svg-layer" viewBox="0 0 1000 1000" preserveAspectRatio="none"></svg>
                     <div id="spikes-layer"></div>
+                    <div id="smoke-preview-cursor" class="smoke-preview-cursor hidden"></div>
                 </div>
             </div>
         </div>
@@ -1201,6 +1217,10 @@
         const hasSelectedMarker = isLineupTab ? (selectedSpikeMarkerId !== null) : (selectedSmokeIndex !== null);
         btnDelSmoke.classList.toggle('hidden', !hasSelectedMarker);
 
+        if (!isAddingSmoke || isLineupTab) {
+            const preview = document.getElementById('smoke-preview-cursor');
+            if (preview) preview.classList.add('hidden');
+        }
         renderBreadcrumb();
     }
     function goHome() {
@@ -1342,6 +1362,25 @@
         updateMinimapToolbarUI();
         renderZonesAndSpikes();
     }
+    const zoneSvgLayer = document.getElementById('zone-svg-layer');
+    const smokePreviewEl = document.getElementById('smoke-preview-cursor');
+
+    zoneSvgLayer.addEventListener('mousemove', (e) => {
+        if (!isAddingSmoke || minimapTab === 'LINEUP') {
+            smokePreviewEl.classList.add('hidden');
+            return;
+        }
+        const rect = e.currentTarget.getBoundingClientRect();
+        const xPct = ((e.clientX - rect.left) / rect.width) * 100;
+        const yPct = ((e.clientY - rect.top) / rect.height) * 100;
+        smokePreviewEl.style.left = `${xPct}%`;
+        smokePreviewEl.style.top = `${yPct}%`;
+        smokePreviewEl.classList.remove('hidden');
+    });
+
+    zoneSvgLayer.addEventListener('mouseleave', () => {
+        smokePreviewEl.classList.add('hidden');
+    });
     document.getElementById('zone-svg-layer').addEventListener('click', (e) => {
         const rect = e.currentTarget.getBoundingClientRect();
 
