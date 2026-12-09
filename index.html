@@ -387,31 +387,91 @@
             position: absolute;
             transform: translate(-50%, -50%);
             z-index: 10;
-            width: 2.8%;
-            min-width: 16px;
+            width: 3.1%;
+            min-width: 20px;
             aspect-ratio: 1 / 1;
-            background-color: #0b0f17;
-            border: 2px solid var(--accent-gold);
-            border-radius: 50%;
+            background: transparent;
+            border: none;
             display: flex;
             align-items: center;
             justify-content: center;
             cursor: pointer;
-            box-shadow: 0 0 15px rgba(243,208,96,0.9);
-            transition: transform 0.15s ease;
+            filter: drop-shadow(0 0 5px rgba(243, 208, 96, 0.95));
+            transition: transform 0.15s ease, filter 0.15s ease;
             overflow: visible;
         }
 
         .spike-marker:hover {
             transform: translate(-50%, -50%) scale(1.3);
-            border-color: #fff;
-            background-color: var(--accent-crimson);
+            filter: drop-shadow(0 0 8px #ffffff);
         }
 
         .spike-marker svg {
             width: 75%;
             height: 75%;
             fill: #ffffff;
+        }
+/* Dấu chấm vị trí đứng lineup trên minimap */
+        .spot-marker {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            z-index: 11;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #fff5c0 25%, #f3d060 75%, #a8841a 100%);
+            border: 2px solid #070a10;
+            box-shadow: 0 0 10px rgba(243, 208, 96, 0.95);
+            cursor: pointer;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .spot-marker:hover {
+            transform: translate(-50%, -50%) scale(1.45);
+            background: #ffffff;
+            box-shadow: 0 0 14px #ffffff;
+            z-index: 18;
+        }
+
+        .spot-marker.pending-spot {
+            background: radial-gradient(circle, #e0f2fe 25%, #38bdf8 80%);
+            box-shadow: 0 0 14px rgba(56, 189, 248, 1);
+            transform: translate(-50%, -50%) scale(1.3);
+        }
+
+        /* Thanh xác nhận vị trí đứng trên minimap */
+        .spot-confirm-banner {
+            width: 100%;
+            max-width: 920px;
+            background: rgba(18, 24, 36, 0.92);
+            border: 2px solid var(--accent-gold);
+            border-radius: 6px;
+            padding: 10px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            box-shadow: 0 0 20px rgba(243, 208, 96, 0.35);
+            z-index: 15;
+        }
+
+        .spot-confirm-banner span {
+            color: var(--accent-gold-light);
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        /* Nút Spot trong từng khung lineup & hiệu ứng sáng khung khi nhảy tới */
+        .btn-set-spot.has-spot {
+            border-color: var(--accent-gold);
+            color: var(--accent-gold-light);
+            background: rgba(243, 208, 96, 0.14);
+        }
+
+        .lineup-frame.highlight-frame {
+            box-shadow: 0 0 28px rgba(243, 208, 96, 0.85), inset 0 0 18px rgba(243, 208, 96, 0.25);
+            border-color: #ffffff;
         }
 
         #btn-add-smoke.active-smoke {
@@ -937,6 +997,13 @@
                 <button id="btn-delete-smoke" class="liquid-glass-btn primary-glass hidden" onclick="deleteSelectedSmoke()">DELETE</button>
                 <button id="btn-edit-minimap" class="liquid-glass-btn" onclick="toggleMinimapEditMode()">Edit [E]</button>
             </div>
+            <!-- Thanh hướng dẫn & xác nhận khi chấm vị trí đứng -->
+            <div id="spot-confirm-banner" class="spot-confirm-banner hidden">
+                <span id="spot-confirm-text">Click lên bản đồ để chấm vị trí đứng cho lineup này</span>
+                <button id="btn-confirm-spot" class="primary hidden" onclick="confirmPendingSpot()">Xác nhận [Enter]</button>
+                <button onclick="cancelSettingSpot()">Hủy [Esc]</button>
+            </div>
+
             <!-- 3 nút chuyển đổi LINEUP / ATK / DEF nằm phía trên Minimap -->
             <div class="minimap-bottom-tabs">
                 <button id="tab-minimap-LINEUP" class="minimap-tab-btn active-tab" onclick="switchMinimapTab('LINEUP')">LINEUP</button>
@@ -1015,6 +1082,9 @@
     let hasDraggedMarker = false;
     let selectedSmokeIndex = null;
     let selectedSpikeMarkerId = null;
+    let activePreviewSpikeId = null; // Spike đang click 1 lần để hiện các chấm vị trí đứng
+    let settingSpotContext = null;   // { spikeId, frameId, tempX, tempY }
+    let targetScrollFrameId = null;  // Frame cần cuộn tới khi click vào chấm vị trí đứng
     let currentPolygonPoints = [];
     let pendingSplashMap = null;
     let pendingSlotTarget = null;
@@ -1158,6 +1228,11 @@
         selectedSmokeIndex = null;
         selectedSpikeMarkerId = null;
 
+        if (viewName !== 'minimap') {
+            settingSpotContext = null;
+            activePreviewSpikeId = null;
+        }
+
         if (viewName === 'minimap') {
             minimapTab = 'LINEUP';
         }
@@ -1175,6 +1250,7 @@
 
         if (viewName === 'maps') renderMapsGrid();
         if (viewName === 'minimap') {
+            updateSpotBannerUI();
             updateMinimapToolbarUI();
             renderMinimapView();
         }
@@ -1186,10 +1262,77 @@
         isAddingSpike = false;
         isAddingSmoke = false;
         isEditingMarkers = false;
+        settingSpotContext = null;
+        activePreviewSpikeId = null;
         selectedSmokeIndex = null;
         selectedSpikeMarkerId = null;
+        updateSpotBannerUI();
         updateMinimapToolbarUI();
         renderMinimapView();
+    }
+
+    function startSettingSpotForFrame(spikeId, frameId) {
+        if (!appData.maps[selectedMap].minimap) {
+            alert('Vui lòng tải ảnh minimap lên trước!');
+            return;
+        }
+        const mapObj = appData.maps[selectedMap];
+        const spike = mapObj.spikes.find(sp => sp.id === spikeId);
+        const frame = spike && spike.frames.find(f => f.id === frameId);
+
+        settingSpotContext = {
+            spikeId,
+            frameId,
+            tempX: frame && frame.spot ? frame.spot.x : null,
+            tempY: frame && frame.spot ? frame.spot.y : null
+        };
+        activePreviewSpikeId = spikeId;
+        switchView('minimap');
+    }
+
+    function updateSpotBannerUI() {
+        const banner = document.getElementById('spot-confirm-banner');
+        const textEl = document.getElementById('spot-confirm-text');
+        const confirmBtn = document.getElementById('btn-confirm-spot');
+        if (!banner) return;
+
+        if (!settingSpotContext) {
+            banner.classList.add('hidden');
+            return;
+        }
+        banner.classList.remove('hidden');
+        if (settingSpotContext.tempX !== null && settingSpotContext.tempY !== null) {
+            textEl.textContent = 'Xác nhận vị trí này?';
+            confirmBtn.classList.remove('hidden');
+        } else {
+            textEl.textContent = 'Click lên bản đồ để chấm vị trí đứng cho lineup này';
+            confirmBtn.classList.add('hidden');
+        }
+    }
+
+    function confirmPendingSpot() {
+        if (!settingSpotContext || settingSpotContext.tempX === null) return;
+        const { spikeId, frameId, tempX, tempY } = settingSpotContext;
+        const mapObj = appData.maps[selectedMap];
+        const spike = mapObj.spikes.find(sp => sp.id === spikeId);
+        const frame = spike && spike.frames.find(f => f.id === frameId);
+        if (frame) {
+            frame.spot = { x: tempX, y: tempY };
+            saveData();
+        }
+        settingSpotContext = null;
+        selectedSpikeId = spikeId;
+        targetScrollFrameId = frameId;
+        switchView('lineups');
+    }
+
+    function cancelSettingSpot() {
+        if (!settingSpotContext) return;
+        const { spikeId, frameId } = settingSpotContext;
+        settingSpotContext = null;
+        selectedSpikeId = spikeId;
+        targetScrollFrameId = frameId;
+        switchView('lineups');
     }
 
     function toggleMinimapEditMode() {
@@ -1406,12 +1549,22 @@
         const rect = e.currentTarget.getBoundingClientRect();
 
         if (minimapTab === 'LINEUP') {
+            if (settingSpotContext) {
+                const xPct = ((e.clientX - rect.left) / rect.width) * 100;
+                const yPct = ((e.clientY - rect.top) / rect.height) * 100;
+                settingSpotContext.tempX = xPct.toFixed(2);
+                settingSpotContext.tempY = yPct.toFixed(2);
+                updateSpotBannerUI();
+                renderZonesAndSpikes();
+                return;
+            }
             if (isAddingSpike) {
                 const xPct = ((e.clientX - rect.left) / rect.width) * 100;
                 const yPct = ((e.clientY - rect.top) / rect.height) * 100;
                 createSpikeAt(xPct, yPct);
-            } else if (selectedSpikeMarkerId !== null) {
+            } else if (selectedSpikeMarkerId !== null || activePreviewSpikeId !== null) {
                 selectedSpikeMarkerId = null;
+                activePreviewSpikeId = null;
                 updateMinimapToolbarUI();
                 renderZonesAndSpikes();
             }
@@ -1449,6 +1602,7 @@
             if (hasImages && !confirm('Vị trí Spike này đã có ảnh lineup, bạn chắc chắn muốn xóa?')) return;
 
             mapObj.spikes = mapObj.spikes.filter(sp => sp.id !== selectedSpikeMarkerId);
+            if (activePreviewSpikeId === selectedSpikeMarkerId) activePreviewSpikeId = null;
             selectedSpikeMarkerId = null;
             saveData();
             updateMinimapToolbarUI();
@@ -1497,6 +1651,9 @@
             if (spike) {
                 spike.x = xPct.toFixed(2);
                 spike.y = yPct.toFixed(2);
+                if (activePreviewSpikeId === spike.id) {
+                    renderSpotLinesOnly(spike);
+                }
             }
         } else {
             const smokeList = minimapTab === 'ATK' ? mapObj.atkSmokes : mapObj.defSmokes;
@@ -1532,6 +1689,35 @@
         if (draggingMarker) endDragMarker();
     });
 
+    function renderSpotLinesOnly(spike) {
+        const svg = document.getElementById('zone-svg-layer');
+        svg.innerHTML = '';
+        if (!spike) return;
+
+        const sx = parseFloat(spike.x) * 10;
+        const sy = parseFloat(spike.y) * 10;
+
+        spike.frames.forEach((frame) => {
+            let spot = frame.spot;
+            if (settingSpotContext && settingSpotContext.spikeId === spike.id && settingSpotContext.frameId === frame.id) {
+                if (settingSpotContext.tempX !== null) {
+                    spot = { x: settingSpotContext.tempX, y: settingSpotContext.tempY };
+                }
+            }
+            if (!spot) return;
+
+            const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            line.setAttribute('x1', sx);
+            line.setAttribute('y1', sy);
+            line.setAttribute('x2', parseFloat(spot.x) * 10);
+            line.setAttribute('y2', parseFloat(spot.y) * 10);
+            line.setAttribute('stroke', 'rgba(243, 208, 96, 0.52)');
+            line.setAttribute('stroke-width', '2.2');
+            line.setAttribute('stroke-linecap', 'round');
+            svg.appendChild(line);
+        });
+    }
+
     function renderZonesAndSpikes() {
         const mapObj = appData.maps[selectedMap];
         const svg = document.getElementById('zone-svg-layer');
@@ -1539,24 +1725,67 @@
         svg.innerHTML = '';
         spikesLayer.innerHTML = '';
 
-        svg.style.cursor = (isAddingSpike || isAddingSmoke) ? 'crosshair' : 'default';
+        svg.style.cursor = (isAddingSpike || isAddingSmoke || settingSpotContext) ? 'crosshair' : 'default';
 
         // --- TAB 1: LINEUP ---
         if (minimapTab === 'LINEUP') {
+            const previewSpike = activePreviewSpikeId
+                ? mapObj.spikes.find(sp => sp.id === activePreviewSpikeId)
+                : null;
+
+            // Vẽ các đường nối mờ & các dấu chấm vị trí đứng của Spike đang được chọn
+            if (previewSpike) {
+                renderSpotLinesOnly(previewSpike);
+
+                previewSpike.frames.forEach((frame, fIndex) => {
+                    let spot = frame.spot;
+                    let isPending = false;
+                    if (settingSpotContext && settingSpotContext.spikeId === previewSpike.id && settingSpotContext.frameId === frame.id) {
+                        if (settingSpotContext.tempX !== null) {
+                            spot = { x: settingSpotContext.tempX, y: settingSpotContext.tempY };
+                            isPending = true;
+                        }
+                    }
+                    if (!spot) return;
+
+                    const dot = document.createElement('div');
+                    dot.className = 'spot-marker' + (isPending ? ' pending-spot' : '');
+                    dot.style.left = `${spot.x}%`;
+                    dot.style.top = `${spot.y}%`;
+                    dot.title = frame.note
+                        ? `Lineup ${fIndex + 1}: ${frame.note}`
+                        : `Xem Lineup ${fIndex + 1}`;
+
+                    dot.onclick = (e) => {
+                        e.stopPropagation();
+                        if (settingSpotContext) return;
+                        selectedSpikeId = previewSpike.id;
+                        targetScrollFrameId = frame.id;
+                        switchView('lineups');
+                    };
+
+                    spikesLayer.appendChild(dot);
+                });
+            }
+
+            // Vẽ các trái Spike trên bản đồ
             mapObj.spikes.filter(sp => sp.type !== 'smoke').forEach((spike) => {
                 const isSelected = selectedSpikeMarkerId === spike.id;
+                const isPreviewing = activePreviewSpikeId === spike.id;
                 const marker = document.createElement('div');
                 marker.className = 'spike-marker'
                     + (isSelected ? ' selected-spike' : '')
+                    + (isPreviewing ? ' active-preview-spike' : '')
                     + (isEditingMarkers ? ' draggable-marker' : '');
                 marker.style.left = `${spike.x}%`;
                 marker.style.top = `${spike.y}%`;
                 marker.title = isEditingMarkers
                     ? 'Kéo giữ chuột để di chuyển Spike'
-                    : 'Chuột trái: Xem lineup | Chuột phải: Xóa Spike';
+                    : 'Bấm lần 1: Xem vị trí đứng | Bấm lần 2: Mở danh sách Lineup';
 
                 if (appData.spikeLogo) {
-                    marker.innerHTML = `<img src="${appData.spikeLogo}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; pointer-events: none;" />`;
+                    // Cắt hình lục giác (tam giác ngược vạt phẳng 3 góc) ôm khít logo Spike trắng
+                    marker.innerHTML = `<img src="${appData.spikeLogo}" style="width: 100%; height: 100%; object-fit: contain; clip-path: polygon(22% 19%, 78% 19%, 85% 29%, 56% 81%, 44% 81%, 15% 29%); display: block; pointer-events: none;" />`;
                 } else {
                     marker.innerHTML = `
                         <svg viewBox="0 0 24 24" style="pointer-events: none;">
@@ -1570,15 +1799,25 @@
 
                 marker.onclick = (e) => {
                     e.stopPropagation();
-                    if (isEditingMarkers) return;
-                    selectedSpikeId = spike.id;
-                    switchView('lineups');
+                    if (isEditingMarkers || settingSpotContext) return;
+
+                    if (activePreviewSpikeId === spike.id) {
+                        // Bấm lần 2 vào cùng trái Spike -> mở trang Lineup
+                        selectedSpikeId = spike.id;
+                        switchView('lineups');
+                    } else {
+                        // Bấm lần 1 -> hiện các chấm vị trí đứng & đường nối
+                        activePreviewSpikeId = spike.id;
+                        selectedSpikeMarkerId = null;
+                        updateMinimapToolbarUI();
+                        renderZonesAndSpikes();
+                    }
                 };
 
                 marker.oncontextmenu = (e) => {
                     e.preventDefault();
                     e.stopPropagation();
-                    if (isEditingMarkers) return;
+                    if (isEditingMarkers || settingSpotContext) return;
                     isAddingSpike = false;
                     selectedSpikeMarkerId = isSelected ? null : spike.id;
                     updateMinimapToolbarUI();
@@ -1783,6 +2022,14 @@
                 saveData();
             };
 
+            const spotBtn = document.createElement('button');
+            spotBtn.className = 'btn-set-spot' + (frame.spot ? ' has-spot' : '');
+            spotBtn.textContent = frame.spot ? 'Spot ✓' : 'Spot';
+            spotBtn.title = 'Chấm vị trí đứng của lineup này trên minimap';
+            spotBtn.onclick = () => {
+                startSettingSpotForFrame(spike.id, frame.id);
+            };
+
             const delFrameBtn = document.createElement('button');
             delFrameBtn.className = 'btn-delete-frame';
             delFrameBtn.textContent = 'Delete frame';
@@ -1793,14 +2040,29 @@
                 renderLineupsView();
             };
 
+            frameDiv.dataset.frameId = frame.id;
+
             noteWrapper.appendChild(noteLabel);
             noteWrapper.appendChild(noteInput);
+            noteWrapper.appendChild(spotBtn);
             noteWrapper.appendChild(delFrameBtn);
 
             frameDiv.appendChild(slotsRow);
             frameDiv.appendChild(noteWrapper);
             listEl.appendChild(frameDiv);
         });
+
+        if (targetScrollFrameId) {
+            const targetEl = listEl.querySelector(`[data-frame-id="${targetScrollFrameId}"]`);
+            targetScrollFrameId = null;
+            if (targetEl) {
+                setTimeout(() => {
+                    targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    targetEl.classList.add('highlight-frame');
+                    setTimeout(() => targetEl.classList.remove('highlight-frame'), 1600);
+                }, 60);
+            }
+        }
     }
     document.getElementById('input-slot').addEventListener('change', async (e) => {
         const file = e.target.files[0];
@@ -2139,6 +2401,19 @@
         }
 
         if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+
+        if (currentView === 'minimap' && settingSpotContext) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                confirmPendingSpot();
+                return;
+            }
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                cancelSettingSpot();
+                return;
+            }
+        }
 
         if (e.key === 'Escape' && currentView !== 'maps') {
             goBack();
