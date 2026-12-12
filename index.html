@@ -3169,11 +3169,12 @@
                     if (file && file.type.startsWith('image/')) {
                         const dataUrl = await processImageFile(file, 1920, 0.92, 'image/webp');
                         frame.slots[i] = dataUrl;
-                        saveData(selectedMap);
-                        renderLineupsView();
+                        const viewer = getActiveViewerData();
+                        if (!checkAndAutoAddFrame(viewer, frame)) {
+                            saveData(selectedMap);
+                            renderLineupsView();
+                        }
                     }
-                });
-
                 if (imgData) {
                     const img = document.createElement('img');
                     img.src = imgData;
@@ -3291,11 +3292,26 @@
         const frame = viewer && viewer.frames.find(f => f.id === pendingSlotTarget.frameId);
         if (frame) {
             frame.slots[pendingSlotTarget.slotIndex] = dataUrl;
-            saveData(selectedMap);
-            renderLineupsView();
+            if (!checkAndAutoAddFrame(viewer, frame)) {
+                saveData(selectedMap);
+                renderLineupsView();
+            }
         }
         e.target.value = '';
     });
+
+    function checkAndAutoAddFrame(viewer, updatedFrame) {
+        if (!viewer || !updatedFrame || !Array.isArray(viewer.frames)) return;
+        const isBrimMolly = (viewer.mode === 'SPIKE' && selectedAgent === 'BRIM');
+        const isLastFrame = viewer.frames[viewer.frames.length - 1] === updatedFrame;
+        const isFullThree = Boolean(updatedFrame.slots[0] && updatedFrame.slots[1] && updatedFrame.slots[2]);
+
+        if (isBrimMolly && isLastFrame && isFullThree) {
+            addLineupFrame();
+            return true;
+        }
+        return false;
+    }
 
     function addLineupFrame() {
         const viewer = getActiveViewerData();
@@ -3740,8 +3756,11 @@
         if (targetFrame && targetIndex !== -1) {
             const dataUrl = await processImageFile(imageFile, 1920, 0.92, 'image/webp');
             targetFrame.slots[targetIndex] = dataUrl;
-            saveData(selectedMap);
-            renderLineupsView();
+            const viewer = getActiveViewerData();
+            if (!checkAndAutoAddFrame(viewer, targetFrame)) {
+                saveData(selectedMap);
+                renderLineupsView();
+            }
         }
     });
 
