@@ -1185,9 +1185,7 @@
             content: '';
             position: absolute;
             inset: 0;
-            background: rgba(7, 10, 16, 0.58);
-            backdrop-filter: blur(4px);
-            -webkit-backdrop-filter: blur(4px);
+            background: rgba(7, 10, 16, 0.15); /* Làm tối rất nhẹ cho dễ đọc khung nhập pass, để 0 nếu muốn nguyên bản */
         }
 
         .auth-box {
@@ -1230,14 +1228,29 @@
             min-height: 18px;
             margin-top: 8px;
         }
+        .auth-box button.primary {
+            background: linear-gradient(135deg, var(--accent-gold), #a8841a);
+            border-color: var(--accent-gold-light);
+            color: #070a10;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            box-shadow: 0 0 14px rgba(243, 208, 96, 0.45);
+        }
+
+        .auth-box button.primary:hover {
+            background: linear-gradient(135deg, var(--accent-gold-light), var(--accent-gold));
+            border-color: #ffffff;
+            color: #070a10;
+            box-shadow: 0 0 20px rgba(243, 208, 96, 0.75);
+        }
     </style>
 </head>
 <body>
     <div id="auth-screen">
     <div class="auth-box">
         <h2>VALORANT LINEUP</h2>
-        <input type="password" id="auth-password-input" class="auth-input" placeholder="Nhập mật khẩu" autocomplete="current-password">
-        <button class="primary" style="width:100%; padding:10px;" onclick="loginWithPassword()">Vào web</button>
+        <input type="password" id="auth-password-input" class="auth-input" placeholder="Passwword" autocomplete="current-password">
+        <button class="primary" style="width:100%; padding:10px;" onclick="loginWithPassword()">Enter</button>
         <div id="auth-error-msg" class="auth-error"></div>
     </div>
 </div>
