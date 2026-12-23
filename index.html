@@ -7,6 +7,7 @@
     <!-- Firebase SDK -->
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Noto+Serif+SC:wght@500;700&display=swap');
 
@@ -1165,9 +1166,81 @@
             background-color: rgba(243, 208, 96, 0.1);
             transform: scale(1.02);
         }
+        /* Màn hình khóa 16:9 */
+        #auth-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 2000;
+            background-color: #070a10;
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        #auth-screen::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: rgba(7, 10, 16, 0.58);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+        }
+
+        .auth-box {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 380px;
+            background: rgba(18, 24, 36, 0.85);
+            border: 2px solid var(--border-gold);
+            border-radius: 10px;
+            padding: 28px 24px;
+            text-align: center;
+            box-shadow: 0 18px 50px rgba(0, 0, 0, 0.9), 0 0 25px rgba(243, 208, 96, 0.25);
+        }
+
+        .auth-box h2 {
+            font-family: 'Cinzel', serif;
+            color: var(--accent-gold-light);
+            font-size: 19px;
+            letter-spacing: 2px;
+            margin-bottom: 16px;
+        }
+
+        .auth-input {
+            width: 100%;
+            padding: 11px 14px;
+            background: var(--bg-dark);
+            border: 1px solid var(--border-gold);
+            border-radius: 6px;
+            color: var(--text-main);
+            font-size: 15px;
+            text-align: center;
+            letter-spacing: 2px;
+            margin-bottom: 12px;
+        }
+
+        .auth-error {
+            color: #ff6b6b;
+            font-size: 12px;
+            min-height: 18px;
+            margin-top: 8px;
+        }
     </style>
 </head>
 <body>
+    <div id="auth-screen">
+    <div class="auth-box">
+        <h2>VALORANT LINEUP</h2>
+        <input type="password" id="auth-password-input" class="auth-input" placeholder="Nhập mật khẩu" autocomplete="current-password">
+        <button class="primary" style="width:100%; padding:10px;" onclick="loginWithPassword()">Vào web</button>
+        <div id="auth-error-msg" class="auth-error"></div>
+    </div>
+</div>
 
 <header>
     <div class="brand" onclick="goHome()">
@@ -1188,6 +1261,8 @@
         </div>
         <button id="btn-edit-maps" onclick="toggleMapEditMode()">✎</button>
         <button onclick="triggerSmokeLogoUpload()">☁</button>
+        <button onclick="triggerAuthBgUpload()" title="Đổi ảnh nền 16:9 màn hình khóa">Lock BG</button>
+        <button onclick="logoutApp()" title="Khóa web lại">Lock</button>
     </div>
 </header>
 
@@ -1285,6 +1360,7 @@
 <input type="file" id="input-slot" accept="image/*" class="hidden">
 <input type="file" id="input-smoke-logo" accept="image/*" class="hidden">
 <input type="file" id="input-agent-avatar" accept="image/*" class="hidden">
+<input type="file" id="input-auth-bg" accept="image/*" class="hidden">
 
 <!-- Lightbox Slider Modal -->
 <div id="lightbox" class="modal-overlay hidden" onclick="closeLightbox(event)">
@@ -3765,8 +3841,75 @@
         }
     });
 
-    initDB().then(() => {
-        switchView('maps');
+    // --- BẢO MẬT FIREBASE AUTH & ẢNH NỀN 16:9 ---
+    const TEAM_AUTH_EMAIL = 'brimtc@gmail.com';
+    const auth = firebase.auth();
+    const authBgRef = firebase.database().ref('brimstone_data/auth_bg');
+
+    function loadAuthBackground() {
+        authBgRef.once('value').then((snap) => {
+            const bgUrl = snap.val();
+            const screen = document.getElementById('auth-screen');
+            if (bgUrl && screen) {
+                screen.style.backgroundImage = `url('${bgUrl}')`;
+            }
+        }).catch(() => {});
+    }
+
+    function triggerAuthBgUpload() {
+        document.getElementById('input-auth-bg').click();
+    }
+
+    document.getElementById('input-auth-bg').addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const dataUrl = await processImageFile(file, 1920, 0.85, 'image/webp');
+        authBgRef.set(dataUrl).then(() => {
+            document.getElementById('auth-screen').style.backgroundImage = `url('${dataUrl}')`;
+            alert('Đã cập nhật ảnh nền màn hình khóa 16:9!');
+        }).catch(err => console.error('Lỗi lưu ảnh nền:', err));
+        e.target.value = '';
+    });
+
+    async function loginWithPassword() {
+        const passInput = document.getElementById('auth-password-input');
+        const errEl = document.getElementById('auth-error-msg');
+        const password = passInput.value.trim();
+
+        if (!password) {
+            errEl.textContent = 'Vui lòng nhập mật khẩu.';
+            return;
+        }
+        errEl.textContent = 'Đang kiểm tra...';
+        try {
+            await auth.signInWithEmailAndPassword(TEAM_AUTH_EMAIL, password);
+            passInput.value = '';
+            errEl.textContent = '';
+        } catch (err) {
+            errEl.textContent = 'Sai mật khẩu hoặc không có quyền truy cập.';
+        }
+    }
+
+    function logoutApp() {
+        auth.signOut();
+    }
+
+    document.getElementById('auth-password-input').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') loginWithPassword();
+    });
+
+    loadAuthBackground();
+
+    auth.onAuthStateChanged((user) => {
+        const screen = document.getElementById('auth-screen');
+        if (user) {
+            screen.classList.add('hidden');
+            initDB().then(() => {
+                switchView('maps');
+            });
+        } else {
+            screen.classList.remove('hidden');
+        }
     });
 </script>
 </body>
