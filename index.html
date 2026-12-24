@@ -223,7 +223,8 @@
             justify-content: center;
             background-size: cover;
             background-position: center;
-            transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+            filter: brightness(0.65) saturate(0.82);
+            transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease, filter 0.25s ease;
         }
 
         .map-card::before, .map-card::after {
@@ -241,9 +242,11 @@
         .map-card::after { bottom: 6px; right: 6px; border-width: 0 2px 2px 0; }
 
         .map-card:hover {
-            transform: translateY(-4px);
+            transform: translateY(-6px) scale(1.03);
             border-color: var(--accent-gold);
-            box-shadow: 0 8px 25px rgba(243,208,96,0.3);
+            filter: brightness(1.12) saturate(1.12);
+            box-shadow: 0 12px 32px rgba(243,208,96,0.5), 0 0 18px rgba(255,245,192,0.35);
+            z-index: 4;
         }
 
         .map-card-title {
@@ -295,7 +298,7 @@
 
         body.minimap-mode main {
             max-width: 100%;
-            padding: 8px 16px 20px;
+            padding: 4px 4px 14px;
         }
 
         /* VIEW 2: MINIMAP & TOOLBAR */
@@ -388,28 +391,24 @@
             position: relative;
             width: 100%;
             max-width: 100%;
-            min-height: 360px;
-            background-color: #0b0f17;
+            min-height: 75vh;
+            background-color: #0a111c;
             background-size: cover;
             background-position: center;
-            border: 3px solid var(--border-gold);
+            border: 2px solid var(--border-gold);
             border-radius: 6px;
-            overflow: hidden;
+            overflow: auto;
             display: flex;
             align-items: center;
             justify-content: center;
             user-select: none;
             box-shadow: 0 15px 45px rgba(0,0,0,0.95);
+            padding: 0;
         }
 
+        /* Nền minimap đen thuần */
         .minimap-stage::before {
-            content: '';
-            position: absolute;
-            inset: 0;
-            background: rgba(7, 10, 16, 0.78);
-            backdrop-filter: blur(4px);
-            -webkit-backdrop-filter: blur(4px);
-            z-index: 1;
+            content: none;
         }
 
         .minimap-canvas-wrapper {
@@ -418,6 +417,71 @@
             height: auto;
             display: block;
             z-index: 2;
+            transform-origin: center center;
+            transition: transform 0.2s ease;
+        }
+
+        .minimap-canvas-wrapper.rotated-180 .custom-label-marker {
+            transform: translate(-50%, -50%) rotate(180deg);
+        }
+        .minimap-canvas-wrapper.rotated-180 .custom-label-marker.dragging-marker {
+            transform: translate(-50%, -50%) rotate(180deg) scale(1.08) !important;
+        }
+        .minimap-canvas-wrapper.rotated-180 .smoke-delete-popup {
+            transform: translateX(-50%) rotate(180deg);
+            bottom: auto;
+            top: calc(100% + 6px);
+        }
+        .minimap-canvas-wrapper.rotated-180 .smoke-marker img {
+            transform: rotate(180deg);
+        }
+
+
+
+        .custom-label-marker {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            color: #e8f7ff;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            white-space: nowrap;
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
+            background: rgba(6, 12, 17, 0.78);
+            border: none;
+            padding: 2px 6px;
+            border-radius: 3px;
+            z-index: 16;
+            pointer-events: none;
+            user-select: none;
+        }
+
+        .custom-label-marker.draggable-marker {
+            pointer-events: auto;
+            cursor: grab !important;
+            border: 1.5px dashed rgba(243, 208, 96, 0.95) !important;
+            box-shadow: 0 0 8px rgba(243, 208, 96, 0.45);
+        }
+
+        .custom-label-marker.dragging-marker {
+            cursor: grabbing !important;
+            transform: translate(-50%, -50%) scale(1.08) !important;
+            z-index: 30;
+            transition: none !important;
+        }
+
+        .custom-label-marker.selected-label {
+            border: 1.5px solid #ff4d4d !important;
+            box-shadow: 0 0 12px rgba(255, 77, 77, 0.85);
+            z-index: 28;
+        }
+
+        #btn-add-label.active-label {
+            background: rgba(0, 229, 204, 0.28) !important;
+            border-color: #00e5cc !important;
+            color: #e8fffa !important;
+            box-shadow: 0 0 14px rgba(0, 229, 204, 0.65);
         }
 
         #minimap-wrapper.drag-over-minimap {
@@ -528,6 +592,38 @@
             background: #ffffff;
             box-shadow: 0 0 14px #ffffff;
             z-index: 18;
+        }
+
+
+        #btn-toggle-spot-view.active-spot-mode {
+            background: rgba(243, 208, 96, 0.35) !important;
+            border-color: var(--accent-gold) !important;
+            color: var(--accent-gold-light) !important;
+            box-shadow: 0 0 15px rgba(243, 208, 96, 0.7);
+        }
+        .spot-marker.active-spot-view {
+            background: #ffffff;
+            border-color: var(--accent-gold);
+            box-shadow: 0 0 14px rgba(255, 255, 255, 1), 0 0 22px rgba(243, 208, 96, 0.9);
+            transform: translate(-50%, -50%) scale(1.4);
+            z-index: 19;
+        }
+        .spot-marker.reusable-spot {
+            background: radial-gradient(circle, #fef08a 25%, #f59e0b 80%);
+            border: 2px solid #070a10;
+            box-shadow: 0 0 10px rgba(245, 158, 11, 0.85);
+            opacity: 0.9;
+            z-index: 15;
+        }
+        .spot-marker.reusable-spot:hover {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1.5);
+            background: #38bdf8;
+            box-shadow: 0 0 14px rgba(56, 189, 248, 1);
+        }
+        .spike-marker.dimmed-spike {
+            opacity: 0.28 !important;
+            filter: grayscale(0.85) brightness(0.6) !important;
         }
 
         .spot-marker.pending-spot {
@@ -1263,6 +1359,8 @@
     <div class="header-actions">
         <div id="minimap-toolbar" class="minimap-toolbar hidden">
             <button id="btn-change-minimap" class="liquid-glass-btn" onclick="triggerMinimapUpload()">Change minimap</button>
+            <button id="btn-add-label" class="liquid-glass-btn" onclick="toggleAddLabelMode()" title="Thêm chữ / tên vị trí lên minimap (Edit [E] để kéo di chuyển)">+ [T]</button>
+            <button id="btn-toggle-spot-view" class="liquid-glass-btn" onclick="toggleSpotViewMode()" title="Chuyển chế độ xem: Theo Spike ↔ Theo vị trí đứng (Spot)" style="display:inline-flex; align-items:center; justify-content:center; padding:6px 10px;"><svg viewBox="0 0 100 100" style="width:18px; height:18px; display:block;"><path fill-rule="evenodd" fill="currentColor" d="M 18,14 L 47.2,14 L 47.2,24.7 A 19.5,19.5 0 0,0 31.8,51.4 L 26.4,54.5 L 11,25 Z M 20.5,30.5 L 27.5,18.5 L 34.5,30.5 Z"/><path fill-rule="evenodd" fill="currentColor" d="M 82,14 L 52.8,14 L 52.8,24.7 A 19.5,19.5 0 0,1 68.2,51.4 L 73.6,54.5 L 89,25 Z M 79.5,30.5 L 72.5,18.5 L 65.5,30.5 Z"/><path fill-rule="evenodd" fill="currentColor" d="M 29.0,59.1 L 34.5,56.1 A 19.5,19.5 0 0,0 65.5,56.1 L 71.0,59.1 L 56,88 L 44,88 Z M 43,77 L 50,64.5 L 57,77 Z"/><path fill-rule="evenodd" fill="currentColor" opacity="0.7" d="M 50,30.5 L 61.7,37.25 L 61.7,50.75 L 50,57.5 L 38.3,50.75 L 38.3,37.25 Z M 50,36.8 L 56.2,40.4 L 56.2,47.6 L 50,51.2 L 43.8,47.6 L 43.8,40.4 Z"/></svg></button>
             <button id="btn-add-spike" class="liquid-glass-btn" onclick="toggleSpikeMode()">Spike [D]</button>
             <button id="btn-draw-path" class="liquid-glass-btn hidden" onclick="toggleDrawPathMode()">Draw [D]</button>
             <button id="btn-add-smoke" class="liquid-glass-btn hidden" onclick="toggleSmokeMode()">Smoke [S]</button>
@@ -1270,12 +1368,15 @@
             <button id="btn-recon-def" class="liquid-glass-btn hidden" onclick="toggleReconAddMode('DEF')">DEF [S]</button>
             <button id="btn-delete-smoke" class="liquid-glass-btn primary-glass hidden" onclick="deleteSelectedSmoke()">DELETE</button>
             <button class="liquid-glass-btn" onclick="goBack()">Back [Esc]</button>
+            <button class="liquid-glass-btn" onclick="changeMinimapZoom(-0.15)" title="Thu nhỏ minimap">-</button>
+            <button id="btn-zoom-reset" class="liquid-glass-btn" onclick="resetMinimapZoom()" title="Đưa về tỉ lệ mặc định">100%</button>
+            <button class="liquid-glass-btn" onclick="changeMinimapZoom(0.15)" title="Phóng to minimap">+</button>
             <button id="btn-edit-minimap" class="liquid-glass-btn" onclick="toggleMinimapEditMode()">Edit [E]</button>
         </div>
         <button id="btn-edit-maps" onclick="toggleMapEditMode()">✎</button>
         <button onclick="triggerSmokeLogoUpload()">☁</button>
         <button onclick="triggerAuthBgUpload()" title="Đổi ảnh nền 16:9 màn hình khóa">Lock BG</button>
-        <button onclick="logoutApp()" title="Khóa web lại">Lock</button>
+        <button class="hidden" onclick="logoutApp()" title="Khóa web lại">Lock</button>
     </div>
 </header>
 
@@ -1334,11 +1435,12 @@
             </div>
 
             <div class="minimap-stage" id="minimap-stage-bg">
+                <div id="fixed-spawn-layer" style="position:absolute; inset:0; pointer-events:none; z-index:15;"></div>
                 <div class="minimap-canvas-wrapper" id="minimap-wrapper">
                     <img id="minimap-img" src="" alt="Minimap" class="hidden">
                     <div id="minimap-empty" class="minimap-empty-placeholder">
-                        <p style="margin-bottom:12px; color: var(--text-muted);">Chưa có ảnh Minimap cho map này.</p>
-                        <button class="primary liquid-glass-btn" onclick="triggerMinimapUpload()">+</button>
+                        <p style="margin-bottom:12px; color: var(--text-muted);">Chưa có ảnh minimap cho map này.</p>
+                        <button class="liquid-glass-btn" onclick="triggerMinimapUpload()">Tải ảnh minimap lên</button>
                     </div>
                     <svg id="zone-svg-layer" viewBox="0 0 1000 1000" preserveAspectRatio="none"></svg>
                     <div id="spikes-layer"></div>
@@ -1400,8 +1502,73 @@
 
     let selectedAgent = 'BRIM';    // 'BRIM' | 'SOVA'
     let minimapTab = 'LINEUP';     // BRIM: 'LINEUP' | 'ATK' | 'DEF' || SOVA: 'SHOCKDART' | 'RECON'
+    let minimapZoom = 1.0;
+
+    function getActiveMinimapUrl(mapName) {
+        if (!mapName) return '';
+        const mapObj = appData.maps[mapName];
+        return (mapObj && mapObj.minimap) ? mapObj.minimap : '';
+    }
+
+    function applyMinimapTransform() {
+        const stage = document.getElementById('minimap-stage-bg');
+        const wrapper = document.getElementById('minimap-wrapper');
+        const zoomBtn = document.getElementById('btn-zoom-reset');
+        if (!stage || !wrapper) return;
+
+        if (zoomBtn) zoomBtn.textContent = `${Math.round(minimapZoom * 100)}%`;
+
+        const stageW = Math.max(stage.clientWidth - 12, 600);
+        const scaledW = Math.round(stageW * minimapZoom);
+        wrapper.style.width = `${scaledW}px`;
+        wrapper.style.maxWidth = 'none';
+        const isRotated = (minimapTab === 'DEF');
+        wrapper.classList.toggle('rotated-180', isRotated);
+        wrapper.style.transform = isRotated ? 'rotate(180deg)' : 'none';
+        wrapper.style.margin = '0 auto';
+        stage.style.minHeight = '520px';
+    }
+
+    function loadSavedMapView(mapName) {
+        const m = mapName && appData.maps[mapName];
+        minimapZoom = (m && typeof m.zoom === 'number') ? m.zoom : 1.0;
+    }
+
+    function saveMapView(mapName) {
+        if (!mapName || !appData.maps[mapName]) return;
+        appData.maps[mapName].zoom = minimapZoom;
+        saveData(mapName);
+    }
+
+    function changeMinimapZoom(delta) {
+        if (!isEditingMarkers) return;
+        minimapZoom = Math.min(2.2, Math.max(0.6, +(minimapZoom + delta).toFixed(2)));
+        applyMinimapTransform();
+    }
+
+    function resetMinimapZoom() {
+        if (!isEditingMarkers) return;
+        minimapZoom = 1.0;
+        applyMinimapTransform();
+    }
+
+    function getUnrotatedPercent(clientX, clientY, rect) {
+        let xPct = ((clientX - rect.left) / rect.width) * 100;
+        let yPct = ((clientY - rect.top) / rect.height) * 100;
+        if (minimapTab === 'DEF') {
+            xPct = 100 - xPct;
+            yPct = 100 - yPct;
+        }
+        return { xPct, yPct };
+    }
+
+    window.addEventListener('resize', () => {
+        if (currentView === 'minimap') applyMinimapTransform();
+    });
     let isAddingSpike = false;
     let isAddingSmoke = false;
+    let isAddingLabel = false;
+    let selectedLabelId = null;
     let isDrawingPath = false;
     let addingReconSide = null;    // null | 'ATK' | 'DEF'
     let selectedReconId = null;
@@ -1418,6 +1585,9 @@
     let selectedSmokeIndex = null;
     let selectedSpikeMarkerId = null;
     let activePreviewSpikeId = null; // Spike đang click 1 lần để hiện các chấm vị trí đứng
+    let isSpotViewMode = false;      // Chế độ xem theo vị trí đứng (ẩn spike, hiện spot)
+    let activeSpotKey = null;        // Key 'x|y' của spot đang chọn trong Spot View Mode
+    let activeSpotSpikeId = null;    // Spike đang được chọn (lần 1) từ spot đang chọn
     let settingSpotContext = null;   // { spikeId, frameId, tempX, tempY }
     let targetScrollFrameId = null;  // Frame cần cuộn tới khi click vào chấm vị trí đứng
     let globalConfirmCallback = null;
@@ -1519,6 +1689,7 @@
             if (!Array.isArray(m.spikes)) m.spikes = [];
             if (!Array.isArray(m.paths)) m.paths = [];
             if (!Array.isArray(m.sovaRecons)) m.sovaRecons = [];
+            if (!Array.isArray(m.customLabels)) m.customLabels = [];
             if (!m.spawn || typeof m.spawn !== 'object') m.spawn = null;
 
             // Đảm bảo mỗi spike đều có frames cho Brim và sovaFrames riêng cho Sova
@@ -1721,6 +1892,8 @@
         selectedSpikeMarkerId = null;
         activePreviewSpikeId = null;
         selectedPathId = null;
+        activeSpotKey = null;
+        activeSpotSpikeId = null;
         selectedSmokeIndex = null;
         selectedReconId = null;
         settingSpotContext = null;
@@ -1760,6 +1933,9 @@
         selectedSpikeId = null;
         switchView('minimap');
         minimapTab = selectedAgent === 'BRIM' ? 'LINEUP' : 'SHOCKDART';
+        isSpotViewMode = false;
+        activeSpotKey = null;
+        activeSpotSpikeId = null;
         activePreviewSpikeId = spikeId;
         renderDynamicAgentTabs();
         updateSpotBannerUI();
@@ -1833,6 +2009,8 @@
             settingSpotContext = null;
             activePreviewSpikeId = null;
             selectedPathId = null;
+            activeSpotKey = null;
+            activeSpotSpikeId = null;
         }
 
         if (viewName === 'minimap') {
@@ -1887,6 +2065,9 @@
         settingSpotContext = null;
         activePreviewSpikeId = null;
         selectedPathId = null;
+        isSpotViewMode = false;
+        activeSpotKey = null;
+        activeSpotSpikeId = null;
         selectedSmokeIndex = null;
         selectedSpikeMarkerId = null;
         selectedReconId = null;
@@ -1904,7 +2085,7 @@
     }
 
     function toggleMinimapEditMode() {
-        if (!appData.maps[selectedMap].minimap) {
+        if (!getActiveMinimapUrl(selectedMap)) {
             alert('Vui lòng tải ảnh minimap lên trước!');
             return;
         }
@@ -1913,6 +2094,7 @@
             isAddingSpike = false;
             isAddingSmoke = false;
             isDrawingPath = false;
+            isAddingLabel = false;
             addingReconSide = null;
             draftPathPoints = [];
             draftPreviewPoint = null;
@@ -1920,6 +2102,8 @@
             selectedSmokeIndex = null;
             selectedReconId = null;
             updateDrawBannerUI();
+        } else {
+            saveMapView(selectedMap);
         }
         renderAgentSelectorUI();
         updateMinimapToolbarUI();
@@ -1928,7 +2112,7 @@
 
     function toggleReconAddMode(side) {
         if (minimapTab !== 'RECON') return;
-        if (!appData.maps[selectedMap].minimap) {
+        if (!getActiveMinimapUrl(selectedMap)) {
             alert('Vui lòng tải ảnh minimap lên trước!');
             return;
         }
@@ -1945,7 +2129,7 @@
     function toggleDrawPathMode() {
         if (minimapTab !== 'ATK' && minimapTab !== 'DEF') return;
         const mapObj = appData.maps[selectedMap];
-        if (!mapObj.minimap) {
+        if (!getActiveMinimapUrl(selectedMap)) {
             alert('Vui lòng tải ảnh minimap lên trước!');
             return;
         }
@@ -2055,7 +2239,20 @@
             btn.classList.toggle('active-tab', btn.id === `tab-minimap-${minimapTab}`);
         });
 
-        document.getElementById('btn-change-minimap').classList.toggle('hidden', !isSpikeTab);
+        const btnChangeMap = document.getElementById('btn-change-minimap');
+        if (btnChangeMap) btnChangeMap.classList.remove('hidden');
+
+        const btnAddLabel = document.getElementById('btn-add-label');
+        if (btnAddLabel) {
+            btnAddLabel.classList.toggle('active-label', isAddingLabel);
+            btnAddLabel.textContent = isAddingLabel ? 'Hủy [T]' : '+ [T]';
+        }
+
+        const btnSpotView = document.getElementById('btn-toggle-spot-view');
+        if (btnSpotView) {
+            btnSpotView.classList.toggle('hidden', !isSpikeTab);
+            btnSpotView.classList.toggle('active-spot-mode', isSpotViewMode);
+        }
 
         const btnSpike = document.getElementById('btn-add-spike');
         btnSpike.classList.toggle('hidden', !isSpikeTab);
@@ -2100,6 +2297,8 @@
         if (btnEdit) {
             btnEdit.classList.toggle('active-edit-marker', isEditingMarkers);
         }
+        const zoomResetBtn = document.getElementById('btn-zoom-reset');
+        if (zoomResetBtn) zoomResetBtn.style.opacity = isEditingMarkers ? '1' : '0.45';
 
         if (!isAddingSmoke || !isSmokeTab || !selectedPathId) {
             const preview = document.getElementById('smoke-preview-cursor');
@@ -2245,32 +2444,73 @@
     })();
 
     function renderMinimapView() {
-        const mapObj = appData.maps[selectedMap];
         const imgEl = document.getElementById('minimap-img');
         const emptyEl = document.getElementById('minimap-empty');
         const stageBg = document.getElementById('minimap-stage-bg');
 
-        if (mapObj && mapObj.splash) {
-            stageBg.style.backgroundImage = `url('${mapObj.splash}')`;
-        } else {
-            stageBg.style.backgroundImage = 'none';
-        }
+        loadSavedMapView(selectedMap);
 
-        if (mapObj && mapObj.minimap) {
-            imgEl.src = mapObj.minimap;
+        stageBg.style.backgroundImage = 'none';
+        stageBg.style.backgroundColor = '#0a111c';
+
+        const minimapUrl = getActiveMinimapUrl(selectedMap);
+        if (minimapUrl) {
+            imgEl.onload = () => applyMinimapTransform();
+            if (imgEl.src !== minimapUrl) {
+                imgEl.src = minimapUrl;
+            }
+            imgEl.style.filter = 'none';
             imgEl.classList.remove('hidden');
             emptyEl.classList.add('hidden');
         } else {
+            imgEl.src = '';
             imgEl.classList.add('hidden');
             emptyEl.classList.remove('hidden');
         }
 
         renderZonesAndSpikes();
+        applyMinimapTransform();
+    }
+
+
+    function getGroupedSpotsForCurrentAgent(mapObj) {
+        const groups = new Map();
+        if (!mapObj || !Array.isArray(mapObj.spikes)) return [];
+        mapObj.spikes.filter(sp => sp.type !== 'smoke').forEach(spike => {
+            const frames = getActiveFramesListForSpike(spike);
+            frames.forEach((frame, fIndex) => {
+                if (!frame.spot || frame.spot.x == null || frame.spot.y == null) return;
+                const xStr = String(frame.spot.x);
+                const yStr = String(frame.spot.y);
+                const key = `${xStr}|${yStr}`;
+                if (!groups.has(key)) {
+                    groups.set(key, { key, x: xStr, y: yStr, links: [] });
+                }
+                groups.get(key).links.push({ spike, frame, fIndex });
+            });
+        });
+        return Array.from(groups.values());
+    }
+
+    function toggleSpotViewMode() {
+        if (!isSpikeTabActive()) return;
+        isSpotViewMode = !isSpotViewMode;
+        activeSpotKey = null;
+        activeSpotSpikeId = null;
+        activePreviewSpikeId = null;
+        selectedSpikeMarkerId = null;
+        if (isSpotViewMode) {
+            isAddingSpike = false;
+            isEditingMarkers = false;
+        }
+        renderAgentSelectorUI();
+        updateMinimapToolbarUI();
+        renderZonesAndSpikes();
     }
 
     function toggleSpikeMode() {
         if (!isSpikeTabActive()) return;
-        if (!appData.maps[selectedMap].minimap) {
+        if (!getActiveMinimapUrl(selectedMap)) {
             alert('Vui lòng tải ảnh minimap lên trước!');
             return;
         }
@@ -2278,6 +2518,9 @@
         if (isAddingSpike) {
             isEditingMarkers = false;
             selectedSpikeMarkerId = null;
+            isSpotViewMode = false;
+            activeSpotKey = null;
+            activeSpotSpikeId = null;
         }
         renderAgentSelectorUI();
         updateMinimapToolbarUI();
@@ -2286,7 +2529,7 @@
 
     function toggleSmokeMode() {
         if (minimapTab !== 'ATK' && minimapTab !== 'DEF') return;
-        if (!appData.maps[selectedMap].minimap) {
+        if (!getActiveMinimapUrl(selectedMap)) {
             alert('Vui lòng tải ảnh minimap lên trước!');
             return;
         }
@@ -2372,8 +2615,7 @@
 
     zoneSvgLayer.addEventListener('mousemove', (e) => {
         const rect = e.currentTarget.getBoundingClientRect();
-        const xPct = ((e.clientX - rect.left) / rect.width) * 100;
-        const yPct = ((e.clientY - rect.top) / rect.height) * 100;
+        const { xPct, yPct } = getUnrotatedPercent(e.clientX, e.clientY, rect);
 
         if (isDrawingPath && (minimapTab === 'ATK' || minimapTab === 'DEF') && draftPathPoints.length >= 1) {
             draftPreviewPoint = getSnappedDrawPoint(xPct, yPct, rect);
@@ -2400,14 +2642,122 @@
         }
     });
 
+    function toggleAddLabelMode() {
+        if (!getActiveMinimapUrl(selectedMap)) {
+            alert('Vui lòng tải ảnh minimap lên trước!');
+            return;
+        }
+        isAddingLabel = !isAddingLabel;
+        if (isAddingLabel) {
+            isAddingSpike = false;
+            isAddingSmoke = false;
+            isDrawingPath = false;
+            addingReconSide = null;
+            selectedLabelId = null;
+            updateDrawBannerUI();
+        }
+        updateMinimapToolbarUI();
+        renderZonesAndSpikes();
+    }
+
+    function createCustomLabelAt(xPct, yPct) {
+        const text = prompt('Nhập tên vị trí (ví dụ: A SITE, TOWER, LINK):');
+        if (!text || !text.trim()) {
+            isAddingLabel = false;
+            updateMinimapToolbarUI();
+            renderZonesAndSpikes();
+            return;
+        }
+        const mapObj = appData.maps[selectedMap];
+        if (!Array.isArray(mapObj.customLabels)) mapObj.customLabels = [];
+        mapObj.customLabels.push({
+            id: 'lbl_' + Date.now(),
+            text: text.trim().toUpperCase(),
+            x: xPct.toFixed(2),
+            y: yPct.toFixed(2)
+        });
+        saveData(selectedMap);
+        renderZonesAndSpikes();
+    }
+
+    function renderCustomLabels() {
+        const mapObj = appData.maps[selectedMap];
+        const spikesLayer = document.getElementById('spikes-layer');
+        if (!mapObj || !spikesLayer || !Array.isArray(mapObj.customLabels)) return;
+
+        mapObj.customLabels.forEach(lbl => {
+            const isSelected = selectedLabelId === lbl.id;
+            const el = document.createElement('div');
+            el.className = 'custom-label-marker'
+                + (isEditingMarkers ? ' draggable-marker' : '')
+                + (isSelected ? ' selected-label' : '');
+            el.style.left = `${lbl.x}%`;
+            el.style.top = `${lbl.y}%`;
+            el.textContent = lbl.text;
+            el.title = isEditingMarkers
+                ? 'Kéo để di chuyển | Double-click để sửa chữ | Chuột phải hoặc Delete để xóa'
+                : lbl.text;
+
+            if (isEditingMarkers) {
+                el.addEventListener('mousedown', (e) => startDragMarker(e, 'label', lbl.id, el));
+                el.addEventListener('touchstart', (e) => startDragMarker(e, 'label', lbl.id, el), { passive: false });
+
+                el.onclick = (e) => {
+                    e.stopPropagation();
+                    if (hasDraggedMarker) return;
+                    selectedLabelId = isSelected ? null : lbl.id;
+                    renderZonesAndSpikes();
+                };
+
+                el.ondblclick = (e) => {
+                    e.stopPropagation();
+                    const updated = prompt('Sửa tên vị trí:', lbl.text);
+                    if (updated !== null && updated.trim() !== '') {
+                        lbl.text = updated.trim().toUpperCase();
+                        saveData(selectedMap);
+                        renderZonesAndSpikes();
+                    }
+                };
+
+                el.oncontextmenu = (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    selectedLabelId = lbl.id;
+                    renderZonesAndSpikes();
+                };
+
+                if (isSelected) {
+                    const delBtn = document.createElement('button');
+                    delBtn.className = 'smoke-delete-popup';
+                    delBtn.textContent = 'DELETE';
+                    delBtn.onclick = (e) => {
+                        e.stopPropagation();
+                        mapObj.customLabels = mapObj.customLabels.filter(item => item.id !== lbl.id);
+                        selectedLabelId = null;
+                        saveData(selectedMap);
+                        renderZonesAndSpikes();
+                    };
+                    el.appendChild(delBtn);
+                }
+            }
+
+            spikesLayer.appendChild(el);
+        });
+    }
+
     document.getElementById('zone-svg-layer').addEventListener('click', (e) => {
         const rect = e.currentTarget.getBoundingClientRect();
+
+        if (isAddingLabel) {
+            const { xPct, yPct } = getUnrotatedPercent(e.clientX, e.clientY, rect);
+            createCustomLabelAt(xPct, yPct);
+            return;
+        }
 
         // --- TAB LINEUP (BRIM) HOẶC SHOCKDART (SOVA) ---
         if (isSpikeTabActive()) {
             if (settingSpotContext) {
-                const xPct = ((e.clientX - rect.left) / rect.width) * 100;
-                const yPct = ((e.clientY - rect.top) / rect.height) * 100;
+                const { xPct, yPct } = getUnrotatedPercent(e.clientX, e.clientY, rect);
                 settingSpotContext.tempX = xPct.toFixed(2);
                 settingSpotContext.tempY = yPct.toFixed(2);
                 updateSpotBannerUI();
@@ -2415,10 +2765,17 @@
                 return;
             }
             if (isAddingSpike) {
-                const xPct = ((e.clientX - rect.left) / rect.width) * 100;
-                const yPct = ((e.clientY - rect.top) / rect.height) * 100;
+                const { xPct, yPct } = getUnrotatedPercent(e.clientX, e.clientY, rect);
                 createSpikeAt(xPct, yPct);
-            } else if (selectedSpikeMarkerId !== null || activePreviewSpikeId !== null) {
+                return;
+            }
+            if (isSpotViewMode && (activeSpotKey !== null || activeSpotSpikeId !== null)) {
+                activeSpotKey = null;
+                activeSpotSpikeId = null;
+                renderZonesAndSpikes();
+                return;
+            }
+            if (selectedSpikeMarkerId !== null || activePreviewSpikeId !== null) {
                 selectedSpikeMarkerId = null;
                 activePreviewSpikeId = null;
                 updateMinimapToolbarUI();
@@ -2430,8 +2787,7 @@
         // --- TAB RECON (SOVA) ---
         if (minimapTab === 'RECON') {
             if (addingReconSide) {
-                const xPct = ((e.clientX - rect.left) / rect.width) * 100;
-                const yPct = ((e.clientY - rect.top) / rect.height) * 100;
+                const { xPct, yPct } = getUnrotatedPercent(e.clientX, e.clientY, rect);
                 createReconAt(addingReconSide, xPct, yPct);
                 return;
             }
@@ -2446,8 +2802,7 @@
         // --- TAB ATK / DEF (BRIM) ---
         if (isDrawingPath) {
             const mapObj = appData.maps[selectedMap];
-            const xPct = ((e.clientX - rect.left) / rect.width) * 100;
-            const yPct = ((e.clientY - rect.top) / rect.height) * 100;
+            const { xPct, yPct } = getUnrotatedPercent(e.clientX, e.clientY, rect);
 
             if (!mapObj.spawn && draftPathPoints.length === 0) {
                 const spawnPt = { x: xPct.toFixed(2), y: yPct.toFixed(2) };
@@ -2469,8 +2824,7 @@
         }
 
         if (isAddingSmoke && selectedPathId) {
-            const xPct = ((e.clientX - rect.left) / rect.width) * 100;
-            const yPct = ((e.clientY - rect.top) / rect.height) * 100;
+            const { xPct, yPct } = getUnrotatedPercent(e.clientX, e.clientY, rect);
             addSmokeAt(xPct, yPct);
             return;
         }
@@ -2618,8 +2972,7 @@
         const rect = wrapper.getBoundingClientRect();
         if (!rect.width || !rect.height) return;
 
-        let xPct = ((clientX - rect.left) / rect.width) * 100;
-        let yPct = ((clientY - rect.top) / rect.height) * 100;
+        let { xPct, yPct } = getUnrotatedPercent(clientX, clientY, rect);
         xPct = Math.max(0, Math.min(100, xPct));
         yPct = Math.max(0, Math.min(100, yPct));
 
@@ -2637,6 +2990,12 @@
                     renderSpotLinesOnly(spike);
                 }
             }
+        } else if (draggingMarker.type === 'label') {
+            const lbl = (mapObj.customLabels || []).find(l => l.id === draggingMarker.identifier);
+            if (lbl) {
+                lbl.x = xPct.toFixed(2);
+                lbl.y = yPct.toFixed(2);
+            }
         } else if (draggingMarker.type === 'recon') {
             const recon = mapObj.sovaRecons.find(r => r.id === draggingMarker.identifier);
             if (recon) {
@@ -2646,6 +3005,8 @@
         } else if (draggingMarker.type === 'spawn') {
             const newX = xPct.toFixed(2);
             const newY = yPct.toFixed(2);
+            draggingMarker.el.style.left = `${newX}%`;
+            draggingMarker.el.style.top = `${newY}%`;
             mapObj.spawn = { x: newX, y: newY };
             mapObj.paths.forEach(p => {
                 if (p.points && p.points.length > 0) {
@@ -2865,12 +3226,124 @@
         const spikesLayer = document.getElementById('spikes-layer');
         svg.innerHTML = '';
         spikesLayer.innerHTML = '';
+        const _fixedSpawnLayer = document.getElementById('fixed-spawn-layer');
+        if (_fixedSpawnLayer) _fixedSpawnLayer.innerHTML = '';
 
         const smallCrosshair = 'url("data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'12\' height=\'12\' viewBox=\'0 0 12 12\'><path d=\'M6 0v12M0 6h12\' stroke=\'%23ffffff\' stroke-width=\'1.2\'/></svg>") 6 6, crosshair';
-        svg.style.cursor = (isAddingSpike || isAddingSmoke || isDrawingPath || settingSpotContext || addingReconSide) ? smallCrosshair : 'default';
+        svg.style.cursor = (isAddingSpike || isAddingSmoke || isDrawingPath || settingSpotContext || addingReconSide || isAddingLabel) ? smallCrosshair : 'default';
 
         // --- TAB LINEUP (BRIM) HOẶC SHOCKDART (SOVA) ---
         if (isSpikeTabActive()) {
+            const ns = 'http://www.w3.org/2000/svg';
+
+            // A) CHẾ ĐỘ XEM THEO SPOT (ẩn hết spike, chỉ hiện điểm bắn lineup)
+            if (isSpotViewMode && !settingSpotContext) {
+                const spotGroups = getGroupedSpotsForCurrentAgent(mapObj);
+                const selectedGroup = activeSpotKey
+                    ? spotGroups.find(g => g.key === activeSpotKey)
+                    : null;
+
+                if (selectedGroup) {
+                    const sx = parseFloat(selectedGroup.x) * 10;
+                    const sy = parseFloat(selectedGroup.y) * 10;
+
+                    selectedGroup.links.forEach(({ spike }) => {
+                        const isFocused = activeSpotSpikeId === spike.id;
+                        const isDimmed = activeSpotSpikeId !== null && !isFocused;
+                        const tx = parseFloat(spike.x) * 10;
+                        const ty = parseFloat(spike.y) * 10;
+
+                        const line = document.createElementNS(ns, 'line');
+                        line.setAttribute('x1', sx);
+                        line.setAttribute('y1', sy);
+                        line.setAttribute('x2', tx);
+                        line.setAttribute('y2', ty);
+                        line.setAttribute(
+                            'stroke',
+                            isFocused
+                                ? 'rgba(255, 232, 120, 0.98)'
+                                : isDimmed
+                                    ? 'rgba(243, 208, 96, 0.2)'
+                                    : 'rgba(243, 208, 96, 0.72)'
+                        );
+                        line.setAttribute('stroke-width', isFocused ? '3.4' : '2.2');
+                        line.setAttribute('stroke-linecap', 'round');
+                        if (isFocused) {
+                            line.style.filter = 'drop-shadow(0 0 6px rgba(243, 208, 96, 0.95))';
+                        }
+                        svg.appendChild(line);
+                    });
+
+                    selectedGroup.links.forEach(({ spike, frame }) => {
+                        const isFocused = activeSpotSpikeId === spike.id;
+                        const isDimmed = activeSpotSpikeId !== null && !isFocused;
+
+                        const marker = document.createElement('div');
+                        marker.className = 'spike-marker has-lineup'
+                            + (isFocused ? ' active-preview-spike' : '')
+                            + (isDimmed ? ' dimmed-spike' : '');
+                        marker.style.left = `${spike.x}%`;
+                        marker.style.top = `${spike.y}%`;
+                        marker.title = isFocused
+                            ? 'Bấm lần nữa để mở 3 ảnh Lineup tương ứng'
+                            : 'Bấm lần 1: Làm rõ đường nối tới Spike này | Bấm lần 2: Mở 3 ảnh Lineup';
+
+                        marker.innerHTML = `
+                            <svg viewBox="0 0 100 100" style="width: 100%; height: 100%; display: block; pointer-events: none;">
+                                <path fill-rule="evenodd" fill="#ffffff" d="M 18,14 L 47.2,14 L 47.2,24.7 A 19.5,19.5 0 0,0 31.8,51.4 L 26.4,54.5 L 11,25 Z M 20.5,30.5 L 27.5,18.5 L 34.5,30.5 Z"/>
+                                <path fill-rule="evenodd" fill="#ffffff" d="M 82,14 L 52.8,14 L 52.8,24.7 A 19.5,19.5 0 0,1 68.2,51.4 L 73.6,54.5 L 89,25 Z M 79.5,30.5 L 72.5,18.5 L 65.5,30.5 Z"/>
+                                <path fill-rule="evenodd" fill="#ffffff" d="M 29.0,59.1 L 34.5,56.1 A 19.5,19.5 0 0,0 65.5,56.1 L 71.0,59.1 L 56,88 L 44,88 Z M 43,77 L 50,64.5 L 57,77 Z"/>
+                                <path fill-rule="evenodd" fill="#b4bac2" d="M 50,30.5 L 61.7,37.25 L 61.7,50.75 L 50,57.5 L 38.3,50.75 L 38.3,37.25 Z M 50,36.8 L 56.2,40.4 L 56.2,47.6 L 50,51.2 L 43.8,47.6 L 43.8,40.4 Z"/>
+                            </svg>
+                        `;
+
+                        marker.onclick = (e) => {
+                            e.stopPropagation();
+                            if (activeSpotSpikeId === spike.id) {
+                                selectedSpikeId = spike.id;
+                                selectedViewerReconId = null;
+                                targetScrollFrameId = frame.id;
+                                switchView('lineups');
+                            } else {
+                                activeSpotSpikeId = spike.id;
+                                renderZonesAndSpikes();
+                            }
+                        };
+
+                        spikesLayer.appendChild(marker);
+                    });
+                }
+
+                spotGroups.forEach(grp => {
+                    const isActiveSpot = activeSpotKey === grp.key;
+                    const dot = document.createElement('div');
+                    dot.className = 'spot-marker' + (isActiveSpot ? ' active-spot-view' : '');
+                    dot.style.left = `${grp.x}%`;
+                    dot.style.top = `${grp.y}%`;
+                    dot.title = `Vị trí đứng (${grp.links.length} lineup)`;
+                    if (activeSpotKey && !isActiveSpot) {
+                        dot.style.opacity = '0.4';
+                    }
+
+                    dot.onclick = (e) => {
+                        e.stopPropagation();
+                        if (activeSpotKey === grp.key) {
+                            activeSpotKey = null;
+                            activeSpotSpikeId = null;
+                        } else {
+                            activeSpotKey = grp.key;
+                            activeSpotSpikeId = null;
+                        }
+                        renderZonesAndSpikes();
+                    };
+
+                    spikesLayer.appendChild(dot);
+                });
+
+                renderCustomLabels();
+                return;
+            }
+
             const previewSpike = activePreviewSpikeId
                 ? mapObj.spikes.find(sp => sp.id === activePreviewSpikeId)
                 : null;
@@ -2905,6 +3378,32 @@
                         selectedViewerReconId = null;
                         targetScrollFrameId = frame.id;
                         switchView('lineups');
+                    };
+
+                    spikesLayer.appendChild(dot);
+                });
+            }
+
+            if (settingSpotContext) {
+                const existingGroups = getGroupedSpotsForCurrentAgent(mapObj);
+                existingGroups.forEach(grp => {
+                    const isSameAsTemp = settingSpotContext.tempX !== null
+                        && String(settingSpotContext.tempX) === grp.x
+                        && String(settingSpotContext.tempY) === grp.y;
+                    if (isSameAsTemp) return;
+
+                    const dot = document.createElement('div');
+                    dot.className = 'spot-marker reusable-spot';
+                    dot.style.left = `${grp.x}%`;
+                    dot.style.top = `${grp.y}%`;
+                    dot.title = `Click để dùng lại đúng vị trí đứng này (${grp.links.length} lineup đã lưu)`;
+
+                    dot.onclick = (e) => {
+                        e.stopPropagation();
+                        settingSpotContext.tempX = grp.x;
+                        settingSpotContext.tempY = grp.y;
+                        updateSpotBannerUI();
+                        renderZonesAndSpikes();
                     };
 
                     spikesLayer.appendChild(dot);
@@ -2979,6 +3478,7 @@
 
                 spikesLayer.appendChild(marker);
             });
+            renderCustomLabels();
             return;
         }
 
@@ -3032,6 +3532,7 @@
 
                 spikesLayer.appendChild(box);
             });
+            renderCustomLabels();
             return;
         }
 
@@ -3043,9 +3544,10 @@
             spawnDot.className = 'spawn-marker' + (isEditingMarkers ? ' draggable-marker' : '');
             spawnDot.style.left = `${mapObj.spawn.x}%`;
             spawnDot.style.top = `${mapObj.spawn.y}%`;
+            spawnDot.style.pointerEvents = isEditingMarkers ? 'auto' : 'none';
             spawnDot.title = isEditingMarkers
                 ? 'Kéo giữ chuột để dời vị trí Spawn gốc'
-                : 'Điểm Spawn gốc';
+                : 'Điểm Spawn gốc (tự động xoay theo bản đồ)';
 
             spawnDot.addEventListener('mousedown', (e) => startDragMarker(e, 'spawn', 'spawn', spawnDot));
             spawnDot.addEventListener('touchstart', (e) => startDragMarker(e, 'spawn', 'spawn', spawnDot), { passive: false });
@@ -3124,6 +3626,7 @@
                 });
             }
         }
+        renderCustomLabels();
     }
 
     function renderSharedPathsSvgOnly() {
@@ -3773,6 +4276,22 @@
                 toggleMinimapEditMode();
                 return;
             }
+            if (k === 't') {
+                e.preventDefault();
+                toggleAddLabelMode();
+                return;
+            }
+            if ((e.key === 'Delete' || e.key === 'Backspace') && isEditingMarkers && selectedLabelId !== null) {
+                e.preventDefault();
+                const mapObj = appData.maps[selectedMap];
+                if (mapObj && Array.isArray(mapObj.customLabels)) {
+                    mapObj.customLabels = mapObj.customLabels.filter(l => l.id !== selectedLabelId);
+                    selectedLabelId = null;
+                    saveData(selectedMap);
+                    renderZonesAndSpikes();
+                }
+                return;
+            }
             if (isSpikeTabActive()) {
                 if (k === 'd') {
                     e.preventDefault();
@@ -3857,6 +4376,12 @@
     // --- BẢO MẬT FIREBASE AUTH & ẢNH NỀN 16:9 ---
     const TEAM_AUTH_EMAIL = 'brimtc@gmail.com';
     const auth = firebase.auth();
+    // Không lưu trạng thái đăng nhập vào localStorage/sessionStorage
+    auth.setPersistence(firebase.auth.Auth.Persistence.NONE).catch(() => {});
+    // Rời trang hoặc reload sẽ tự đăng xuất
+    window.addEventListener('beforeunload', () => {
+        try { auth.signOut(); } catch (e) {}
+    });
     const authBgRef = firebase.database().ref('brimstone_data/auth_bg');
 
     function loadAuthBackground() {
@@ -3884,7 +4409,10 @@
         e.target.value = '';
     });
 
+    let isCheckingAuth = false;
+
     async function loginWithPassword() {
+        if (isCheckingAuth) return;
         const passInput = document.getElementById('auth-password-input');
         const errEl = document.getElementById('auth-error-msg');
         const password = passInput.value.trim();
@@ -3893,13 +4421,19 @@
             errEl.textContent = 'Vui lòng nhập mật khẩu.';
             return;
         }
+        isCheckingAuth = true;
         errEl.textContent = 'Đang kiểm tra...';
         try {
+            await auth.setPersistence(firebase.auth.Auth.Persistence.NONE);
             await auth.signInWithEmailAndPassword(TEAM_AUTH_EMAIL, password);
             passInput.value = '';
             errEl.textContent = '';
         } catch (err) {
-            errEl.textContent = 'Sai mật khẩu hoặc không có quyền truy cập.';
+            passInput.value = '';
+            errEl.textContent = 'Sai mật khẩu, vui lòng nhập lại từ đầu.';
+            passInput.focus();
+        } finally {
+            isCheckingAuth = false;
         }
     }
 
@@ -3907,8 +4441,14 @@
         auth.signOut();
     }
 
-    document.getElementById('auth-password-input').addEventListener('keydown', (e) => {
+    const authPassEl = document.getElementById('auth-password-input');
+    authPassEl.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') loginWithPassword();
+    });
+    authPassEl.addEventListener('input', (e) => {
+        if (e.target.value.length === 10) {
+            loginWithPassword();
+        }
     });
 
     loadAuthBackground();
