@@ -311,15 +311,34 @@
         }
 
         .minimap-toolbar {
+            width: 100%;
             display: flex;
-            justify-content: flex-end;
+            justify-content: center;
             align-items: center;
-            background: transparent;
-            padding: 0;
-            border: none;
-            box-shadow: none;
-            gap: 8px;
+            background: rgba(11, 15, 23, 0.82);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            padding: 8px 14px;
+            border: 1px solid rgba(243, 208, 96, 0.28);
+            border-radius: 8px;
+            box-shadow: 0 6px 22px rgba(0, 0, 0, 0.55);
+            gap: 8px 10px;
             flex-wrap: wrap;
+        }
+
+        .toolbar-group {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .toolbar-divider {
+            width: 1px;
+            height: 22px;
+            background: rgba(243, 208, 96, 0.28);
+            margin: 0 2px;
+            flex-shrink: 0;
         }
 
         /* Cụm 2 ô tròn chọn Agent căn giữa phía trên thanh tab */
@@ -1198,17 +1217,51 @@
                 font-size: 22px;
                 letter-spacing: 3px;
             }
+            body.minimap-mode main {
+                padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+            }
             .minimap-toolbar {
-                padding: 10px;
+                position: fixed;
+                bottom: 0;
+                left: 0;
+                right: 0;
+                z-index: 200;
+                width: 100%;
+                border-radius: 0;
+                border-left: none;
+                border-right: none;
+                border-bottom: none;
+                border-top: 1px solid rgba(243, 208, 96, 0.45);
+                background: rgba(7, 10, 16, 0.96);
+                padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+                justify-content: flex-start;
+                flex-wrap: nowrap;
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+                scrollbar-width: none;
                 gap: 6px;
+                box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.85);
+            }
+            .minimap-toolbar::-webkit-scrollbar {
+                display: none;
             }
             .minimap-toolbar::before,
             .minimap-toolbar::after {
                 display: none;
             }
+            .toolbar-group {
+                gap: 5px;
+            }
+            .toolbar-divider {
+                height: 20px;
+                margin: 0 2px;
+            }
             .minimap-toolbar button {
-                padding: 6px 10px;
+                padding: 7px 10px;
                 font-size: 11px;
+                min-height: 36px;
+                white-space: nowrap;
+                flex-shrink: 0;
             }
             .minimap-bottom-tabs {
                 gap: 6px;
@@ -1357,22 +1410,6 @@
         <h1 id="brand-header-title">Brimstone Molly Lineup</h1>
     </div>
     <div class="header-actions">
-        <div id="minimap-toolbar" class="minimap-toolbar hidden">
-            <button id="btn-change-minimap" class="liquid-glass-btn" onclick="triggerMinimapUpload()">Change minimap</button>
-            <button id="btn-add-label" class="liquid-glass-btn" onclick="toggleAddLabelMode()" title="Thêm chữ / tên vị trí lên minimap (Edit [E] để kéo di chuyển)">+ [T]</button>
-            <button id="btn-toggle-spot-view" class="liquid-glass-btn" onclick="toggleSpotViewMode()" title="Chuyển chế độ xem: Theo Spike ↔ Theo vị trí đứng (Spot)" style="display:inline-flex; align-items:center; justify-content:center; padding:6px 10px;"><svg viewBox="0 0 100 100" style="width:18px; height:18px; display:block;"><path fill-rule="evenodd" fill="currentColor" d="M 18,14 L 47.2,14 L 47.2,24.7 A 19.5,19.5 0 0,0 31.8,51.4 L 26.4,54.5 L 11,25 Z M 20.5,30.5 L 27.5,18.5 L 34.5,30.5 Z"/><path fill-rule="evenodd" fill="currentColor" d="M 82,14 L 52.8,14 L 52.8,24.7 A 19.5,19.5 0 0,1 68.2,51.4 L 73.6,54.5 L 89,25 Z M 79.5,30.5 L 72.5,18.5 L 65.5,30.5 Z"/><path fill-rule="evenodd" fill="currentColor" d="M 29.0,59.1 L 34.5,56.1 A 19.5,19.5 0 0,0 65.5,56.1 L 71.0,59.1 L 56,88 L 44,88 Z M 43,77 L 50,64.5 L 57,77 Z"/><path fill-rule="evenodd" fill="currentColor" opacity="0.7" d="M 50,30.5 L 61.7,37.25 L 61.7,50.75 L 50,57.5 L 38.3,50.75 L 38.3,37.25 Z M 50,36.8 L 56.2,40.4 L 56.2,47.6 L 50,51.2 L 43.8,47.6 L 43.8,40.4 Z"/></svg></button>
-            <button id="btn-add-spike" class="liquid-glass-btn" onclick="toggleSpikeMode()">Spike [D]</button>
-            <button id="btn-draw-path" class="liquid-glass-btn hidden" onclick="toggleDrawPathMode()">Draw [D]</button>
-            <button id="btn-add-smoke" class="liquid-glass-btn hidden" onclick="toggleSmokeMode()">Smoke [S]</button>
-            <button id="btn-recon-atk" class="liquid-glass-btn hidden" onclick="toggleReconAddMode('ATK')">ATK [D]</button>
-            <button id="btn-recon-def" class="liquid-glass-btn hidden" onclick="toggleReconAddMode('DEF')">DEF [S]</button>
-            <button id="btn-delete-smoke" class="liquid-glass-btn primary-glass hidden" onclick="deleteSelectedSmoke()">DELETE</button>
-            <button class="liquid-glass-btn" onclick="goBack()">Back [Esc]</button>
-            <button class="liquid-glass-btn" onclick="changeMinimapZoom(-0.15)" title="Thu nhỏ minimap">-</button>
-            <button id="btn-zoom-reset" class="liquid-glass-btn" onclick="resetMinimapZoom()" title="Đưa về tỉ lệ mặc định">100%</button>
-            <button class="liquid-glass-btn" onclick="changeMinimapZoom(0.15)" title="Phóng to minimap">+</button>
-            <button id="btn-edit-minimap" class="liquid-glass-btn" onclick="toggleMinimapEditMode()">Edit [E]</button>
-        </div>
         <button id="btn-edit-maps" onclick="toggleMapEditMode()">✎</button>
         <button onclick="triggerSmokeLogoUpload()">☁</button>
         <button onclick="triggerAuthBgUpload()" title="Đổi ảnh nền 16:9 màn hình khóa">Lock BG</button>
@@ -1432,6 +1469,35 @@
                 <button id="tab-minimap-LINEUP" class="minimap-tab-btn active-tab" onclick="switchMinimapTab('LINEUP')">LINEUP</button>
                 <button id="tab-minimap-ATK" class="minimap-tab-btn" onclick="switchMinimapTab('ATK')">ATK</button>
                 <button id="tab-minimap-DEF" class="minimap-tab-btn" onclick="switchMinimapTab('DEF')">DEF</button>
+            </div>
+
+            <!-- Thanh công cụ Minimap được gom nhóm gọn gàng (Desktop: trên bản đồ | Mobile: thanh cố định đáy màn hình) -->
+            <div id="minimap-toolbar" class="minimap-toolbar hidden">
+                <div class="toolbar-group">
+                    <button class="liquid-glass-btn" onclick="goBack()" title="Quay lại">Back [Esc]</button>
+                    <button id="btn-change-minimap" class="liquid-glass-btn" onclick="triggerMinimapUpload()" title="Đổi ảnh minimap">Change minimap</button>
+                </div>
+                <span class="toolbar-divider"></span>
+                <div class="toolbar-group">
+                    <button id="btn-add-label" class="liquid-glass-btn" onclick="toggleAddLabelMode()" title="Thêm chữ / tên vị trí lên minimap (Edit [E] để kéo di chuyển)">+ [T]</button>
+                    <button id="btn-toggle-spot-view" class="liquid-glass-btn" onclick="toggleSpotViewMode()" title="Chuyển chế độ xem: Theo Spike ↔ Theo vị trí đứng (Spot) [S]" style="display:inline-flex; align-items:center; justify-content:center; gap:5px; padding:6px 10px;"><svg viewBox="0 0 100 100" style="width:18px; height:18px; display:block;"><path fill-rule="evenodd" fill="currentColor" d="M 18,14 L 47.2,14 L 47.2,24.7 A 19.5,19.5 0 0,0 31.8,51.4 L 26.4,54.5 L 11,25 Z M 20.5,30.5 L 27.5,18.5 L 34.5,30.5 Z"/><path fill-rule="evenodd" fill="currentColor" d="M 82,14 L 52.8,14 L 52.8,24.7 A 19.5,19.5 0 0,1 68.2,51.4 L 73.6,54.5 L 89,25 Z M 79.5,30.5 L 72.5,18.5 L 65.5,30.5 Z"/><path fill-rule="evenodd" fill="currentColor" d="M 29.0,59.1 L 34.5,56.1 A 19.5,19.5 0 0,0 65.5,56.1 L 71.0,59.1 L 56,88 L 44,88 Z M 43,77 L 50,64.5 L 57,77 Z"/><path fill-rule="evenodd" fill="currentColor" opacity="0.7" d="M 50,30.5 L 61.7,37.25 L 61.7,50.75 L 50,57.5 L 38.3,50.75 L 38.3,37.25 Z M 50,36.8 L 56.2,40.4 L 56.2,47.6 L 50,51.2 L 43.8,47.6 L 43.8,40.4 Z"/></svg><span>[S]</span></button>
+                    <button id="btn-add-spike" class="liquid-glass-btn" onclick="toggleSpikeMode()">Spike [D]</button>
+                    <button id="btn-draw-path" class="liquid-glass-btn hidden" onclick="toggleDrawPathMode()">Draw [D]</button>
+                    <button id="btn-add-smoke" class="liquid-glass-btn hidden" onclick="toggleSmokeMode()">Smoke [S]</button>
+                    <button id="btn-recon-atk" class="liquid-glass-btn hidden" onclick="toggleReconAddMode('ATK')">ATK [D]</button>
+                    <button id="btn-recon-def" class="liquid-glass-btn hidden" onclick="toggleReconAddMode('DEF')">DEF [S]</button>
+                </div>
+                <span class="toolbar-divider"></span>
+                <div class="toolbar-group">
+                    <button id="btn-edit-minimap" class="liquid-glass-btn" onclick="toggleMinimapEditMode()">Edit [E]</button>
+                    <button id="btn-delete-smoke" class="liquid-glass-btn primary-glass hidden" onclick="deleteSelectedSmoke()">DELETE</button>
+                </div>
+                <span class="toolbar-divider"></span>
+                <div class="toolbar-group toolbar-zoom-group">
+                    <button class="liquid-glass-btn" onclick="changeMinimapZoom(-0.15)" title="Thu nhỏ minimap">-</button>
+                    <button id="btn-zoom-reset" class="liquid-glass-btn" onclick="resetMinimapZoom()" title="Đưa về tỉ lệ mặc định">100%</button>
+                    <button class="liquid-glass-btn" onclick="changeMinimapZoom(0.15)" title="Phóng to minimap">+</button>
+                </div>
             </div>
 
             <div class="minimap-stage" id="minimap-stage-bg">
@@ -4296,6 +4362,9 @@
                 if (k === 'd') {
                     e.preventDefault();
                     toggleSpikeMode();
+                } else if (k === 's') {
+                    e.preventDefault();
+                    toggleSpotViewMode();
                 } else if ((e.key === 'Delete' || e.key === 'Backspace') && selectedSpikeMarkerId !== null) {
                     e.preventDefault();
                     deleteSelectedSmoke();
